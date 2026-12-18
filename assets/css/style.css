@@ -211,8 +211,6 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .reel-track h2{flex:none;width:min(78vw,8.2em)}
 .reel figure{flex:none;width:min(82vw,calc(62svh*1.6));scroll-snap-align:start}
 .reel img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:12px;background:#111}
-.reel figcaption{margin-top:16px}
-.reel figcaption b{margin-right:.5em}
 
 
 .phones{background:var(--mavi);color:var(--beyaz);padding:var(--bosluk) var(--kenar)}
