@@ -7,6 +7,7 @@
 
   const motion = document.documentElement.classList.contains('motion');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const lite = !finePointer; // telefon/tablet: her karede yeniden düzen ya da boyama gerektiren efektler kapalı
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = gsap.utils.clamp(0, 1);
@@ -70,6 +71,7 @@
     gsap.from(chars, { yPercent: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: .03, delay: .05 });
     gsap.from($$('.hero-role, .hero-foot > *', root), { y: 40, opacity: 0, duration: .9, ease: 'power3.out', delay: 1, stagger: .1 });
 
+    if (lite) return { measure };
     // imlece yakın harfler incelir; imleç yoksa harflerin üstünden bir dalga geçer
     const weights = chars.map(() => 900);
     let time = 0;
@@ -103,7 +105,7 @@
     const c = $('.portrait', root);
     if (!c) return null;
     const ctx = c.getContext('2d'), img = new Image();
-    let dots = [], W = 0, H = 0, shown = motion ? 0 : 1;
+    let dots = [], W = 0, H = 0, shown = motion ? 0 : 1, color = '';
     function build() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       W = c.clientWidth; H = c.clientHeight;
@@ -125,7 +127,7 @@
     }
     function paint() {
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = getComputedStyle(c).color;
+      ctx.fillStyle = color || (color = getComputedStyle(c).color);
       const b = c.getBoundingClientRect(), mx = pointer.x - b.left, my = pointer.y - b.top, R = Math.min(W, H) * .22;
       ctx.beginPath();
       for (const d of dots) {
@@ -142,6 +144,7 @@
       build();
       if (!motion) return;
       const o = { v: 0 };
+      if (lite) { gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onUpdate: () => { shown = o.v; paint(); } }); return; }
       gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onUpdate: () => { shown = o.v; } });
       const tick = () => { if (c.getBoundingClientRect().bottom > 0) paint(); };
       gsap.ticker.add(tick);
@@ -160,7 +163,8 @@
     secs.forEach((s, i) => {
       if (i === 0 || s.classList.contains('reel') || secs[i - 1].classList.contains('reel')) return;
       s.classList.add('curtain');
-      gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
+      if (lite) gsap.fromTo(s, { '--r': 1 }, { '--r': 0, duration: .9, ease: 'power2.out', scrollTrigger: { trigger: s, start: 'top 55%' } });
+      else gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
     });
 
     // açılış: kaydırınca isim yukarı kayar, portre yavaşça büyür
@@ -202,7 +206,7 @@
 
     // hızlı kaydırınca büyük yazılar hafifçe eğilir
     const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year', root);
-    if (lenis && skewers.length) {
+    if (lenis && !lite && skewers.length) {
       const sk = gsap.quickTo(skewers, 'skewY', { duration: .6, ease: 'power3' }), lim = gsap.utils.clamp(-7, 7);
       const tk = () => sk(lim(-lenis.velocity * .22));
       gsap.ticker.add(tk);
@@ -218,7 +222,8 @@
     // projeler: başlık ve kart aşağıdan gelir, ekran görüntüsü kaydırmayla akar
     $$('.work', root).forEach(w => {
       const frame = $('.frame', w);
-      gsap.fromTo(frame, { scale: .78, rotationX: 24, yPercent: 14, borderRadius: 56, transformPerspective: 1400, transformOrigin: '50% 100%' },
+      if (lite) gsap.fromTo(frame, { scale: .86, yPercent: 10, transformOrigin: '50% 100%' }, { scale: 1, yPercent: 0, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
+      else gsap.fromTo(frame, { scale: .78, rotationX: 24, yPercent: 14, borderRadius: 56, transformPerspective: 1400, transformOrigin: '50% 100%' },
         { scale: 1, rotationX: 0, yPercent: 0, borderRadius: 14, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
       gsap.from(w.querySelectorAll('.work-text > *'), { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .07, delay: .15, scrollTrigger: { trigger: w, start: 'top 70%' } });
       gsap.from($$('.tags li', w), { scale: 0, opacity: 0, duration: .7, ease: 'back.out(2.5)', stagger: .06, scrollTrigger: { trigger: w, start: 'top 55%' } });
@@ -236,12 +241,12 @@
       gsap.from(li, { yPercent: 25, rotation: i % 2 ? 2.5 : -2.5, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 95%' } });
       gsap.from(li.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .08, delay: .1, scrollTrigger: { trigger: li, start: 'top 85%' } });
       const next = cards[i + 1];
-      if (next) gsap.to(li, { scale: .9, '--dim': .35, ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } });
+      if (next) gsap.to(li, { scale: .9, ...(lite ? {} : { '--dim': .35 }), ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } });
     });
 
     // beceriler: ekranın ortasındaki satır genişler
     const rows = $$('.stretch li', root);
-    if (rows.length) ScrollTrigger.create({
+    if (rows.length && !lite) ScrollTrigger.create({
       trigger: rows[0].parentElement, start: 'top bottom', end: 'bottom top',
       onUpdate: () => rows.forEach(li => {
         const b = li.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - innerHeight * .52) / (innerHeight * .42);
@@ -268,7 +273,7 @@
       return () => { ScrollTrigger.removeEventListener('refreshInit', size); reel.style.height = ''; };
     });
 
-    $$('.contact .big', root).forEach(el => {
+    if (!lite) $$('.contact .big', root).forEach(el => {
       const o = { t: 0 };
       gsap.to(o, {
         t: 1, ease: 'none', onUpdate: () => { el.style.fontStretch = 50 + ((el._fit || 100) - 50) * o.t + '%'; },
@@ -417,7 +422,7 @@
       if (getComputedStyle(el).whiteSpace !== 'nowrap') { el.style.fontStretch = ''; return; }
       const before = el.style.fontStretch;
       el._fit = fitWidth(el);
-      if (motion && el.closest('.contact')) el.style.fontStretch = before || '50%';
+      if (motion && !lite && el.closest('.contact')) el.style.fontStretch = before || '50%';
     });
     const ctx = gsap.context(() => {
       fits();
@@ -438,7 +443,10 @@
       else if (Math.abs(y - lastY) > 2) nav.classList.toggle('away', y > lastY);
       lastY = y;
     };
-    gsap.ticker.add(tone);
+    let toneQ = false;
+    const onScroll = () => { if (toneQ) return; toneQ = true; requestAnimationFrame(() => { toneQ = false; tone(); }); };
+    tone();
+    addEventListener('scroll', onScroll, { passive: true });
     let w = innerWidth, h = innerHeight, timer;
     const onResize = () => {
       clearTimeout(timer);
@@ -450,7 +458,7 @@
       }, 160);
     };
     addEventListener('resize', onResize);
-    page = { destroy() { gsap.ticker.remove(tone); removeEventListener('resize', onResize); cleanup.forEach(f => f()); ctx.revert(); } };
+    page = { destroy() { removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); cleanup.forEach(f => f()); ctx.revert(); } };
     ScrollTrigger.refresh();
   }
 

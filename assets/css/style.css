@@ -364,3 +364,5 @@ main[data-page="case"] .phone{border-color:#1a1815}
   .phone:nth-child(3){grid-column:1/-1;width:calc(50% - 10px);margin-inline:auto}
   .facts div{grid-template-columns:5em 1fr}
 }
+
+@media (hover:none),(pointer:coarse){.sound,.vol-box{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}}
