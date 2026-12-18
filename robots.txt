@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /iletisim.php
 
-Sitemap: https://yusufodcglu.com.tr/sitemap.xml
+Sitemap: https://egeodcglu.github.io/sitemap.xml
