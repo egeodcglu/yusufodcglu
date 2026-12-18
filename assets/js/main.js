@@ -285,7 +285,7 @@
     }));
 
     const mm = gsap.matchMedia();
-    mm.add('(min-width:901px)', () => {
+    mm.add('all', () => {
       const reel = $('.reel', root);
       if (!reel) return;
       const track = $('.reel-track', reel), dist = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);

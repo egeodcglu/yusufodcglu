@@ -307,8 +307,8 @@ main[data-page="case"] .send{background:#fff;color:#2b5640}
 main[data-page="case"] .form-status.err{color:#ffd9b0}
 main[data-page="case"] .phone{border-color:#1a1815}
 
-/* Masaüstü yatay kaydırma */
-@media (min-width:901px){
+/* Yatay kaydırma: aşağı kaydırdıkça ekran görüntüleri yana akar */
+@media all{
   .motion .reel-pin{position:sticky;top:0;height:100svh;display:flex;align-items:center;padding:0;overflow:hidden}
   .motion .reel-track{overflow:visible;width:max-content;padding-right:8vw}
 }
