@@ -1,0 +1,564 @@
+(function () {
+  'use strict';
+
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  const motion = document.documentElement.classList.contains('motion');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = gsap.utils.clamp(0, 1);
+
+  const nav = $('.nav');
+  const pointer = { x: -9999, y: -9999 };
+  addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
+
+  let lenis = null;
+  if (motion) {
+    lenis = new Lenis({ lerp: .11 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  const scrollTo = (target, instant) => {
+    if (lenis) lenis.scrollTo(target, { immediate: !!instant, force: true, duration: 1.4, lerp: 0 });
+    else if (typeof target === 'number') window.scrollTo(0, target);
+    else target.scrollIntoView();
+  };
+
+  /* Yazıyı harf genişliği ekseniyle satıra tam oturtur */
+  function fitWidth(el) {
+    const cs = getComputedStyle(el.parentElement);
+    const room = el.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let lo = 50, hi = 150;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      el.style.fontStretch = mid + '%';
+      el.offsetWidth > room ? hi = mid : lo = mid;
+    }
+    el.style.fontStretch = lo + '%';
+    return lo;
+  }
+
+  /* ---------- Açılış: isim ---------- */
+  function initName(root, cleanup) {
+    const lines = $$('.name .line', root);
+    if (!lines.length) return null;
+    const hero = $('.hero', root);
+    let chars = [];
+    lines.forEach(l => {
+      l.innerHTML = [...l.textContent].map(c => `<span class="ch">${c}</span>`).join('');
+      chars.push(...$$('.ch', l));
+    });
+    let fits = [];
+    const measure = () => { chars.forEach(c => { c.style.fontWeight = ''; }); fits = lines.map(fitWidth); };
+    measure();
+    if (!motion) return { measure };
+
+    // dar başlar, satıra yayılır
+    const spread = { t: 0 };
+    let ready = false;
+    gsap.to(spread, {
+      t: 1, duration: 1.5, ease: 'expo.inOut', delay: .1,
+      onUpdate: () => lines.forEach((l, i) => { l.style.fontStretch = 50 + (fits[i] - 50) * spread.t + '%'; }),
+      onComplete: () => { ready = true; }
+    });
+    gsap.from(chars, { yPercent: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: .03, delay: .05 });
+    gsap.from($$('.hero-role, .hero-foot > *', root), { y: 40, opacity: 0, duration: .9, ease: 'power3.out', delay: 1, stagger: .1 });
+
+    // imlece yakın harfler incelir; imleç yoksa harflerin üstünden bir dalga geçer
+    const weights = chars.map(() => 900);
+    let time = 0;
+    const tick = (t, dt) => {
+      time += Math.min(dt, 50) / 1000;
+      const hb = hero.getBoundingClientRect();
+      if (hb.bottom < 0 || !ready) return;
+      const inside = pointer.x > -9999 && pointer.y >= hb.top && pointer.y <= hb.bottom;
+      const size = parseFloat(getComputedStyle(lines[0]).fontSize);
+      chars.forEach((c, i) => {
+        let f;
+        if (inside) {
+          const b = c.getBoundingClientRect();
+          const dx = (b.left + b.width / 2 - pointer.x) / (size * .9), dy = (b.top + b.height / 2 - pointer.y) / (size * .9);
+          f = Math.exp(-(dx * dx + dy * dy));
+        } else {
+          f = Math.pow(Math.max(0, Math.sin(time * 1.1 - i * .42)), 10) * .75;
+        }
+        const target = 900 - 720 * f;
+        weights[i] += (target - weights[i]) * .16;
+        c.style.fontWeight = Math.round(weights[i]);
+      });
+    };
+    gsap.ticker.add(tick);
+    cleanup.push(() => gsap.ticker.remove(tick));
+    return { measure };
+  }
+
+  /* ---------- Açılış: noktalı portre ---------- */
+  function initPortrait(root, cleanup) {
+    const c = $('.portrait', root);
+    if (!c) return null;
+    const ctx = c.getContext('2d'), img = new Image();
+    let dots = [], W = 0, H = 0, shown = motion ? 0 : 1;
+    function build() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      W = c.clientWidth; H = c.clientHeight;
+      c.width = W * dpr; c.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cols = W < 500 ? 56 : 70, step = W / cols, rows = Math.round(H / step);
+      const o = document.createElement('canvas'); o.width = cols; o.height = rows;
+      const x = o.getContext('2d', { willReadFrequently: true });
+      const k = Math.max(cols / img.width, rows / img.height);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, (cols - img.width * k) / 2, rows - img.height * k, img.width * k, img.height * k);
+      const d = x.getImageData(0, 0, cols, rows).data;
+      dots = [];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const v = 1 - d[(j * cols + i) * 4] / 255, r = Math.pow(Math.max(0, v - .2) / .8, .68) * step * .66;
+        if (r > .5 && i / cols - 1.2 * j / rows < .74) dots.push({ x: (i + .5) * step, y: (j + .5) * step, r, ox: 0, oy: 0, n: gsap.utils.wrap(0, 1, Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) });
+      }
+      paint();
+    }
+    function paint() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = getComputedStyle(c).color;
+      const b = c.getBoundingClientRect(), mx = pointer.x - b.left, my = pointer.y - b.top, R = Math.min(W, H) * .22;
+      ctx.beginPath();
+      for (const d of dots) {
+        const dx = d.x - mx, dy = d.y - my, q = Math.hypot(dx, dy) || 1, f = q < R ? (1 - q / R) * R * .4 : 0;
+        d.ox += (dx / q * f - d.ox) * .12; d.oy += (dy / q * f - d.oy) * .12;
+        const g = clamp(shown * 2 - d.n - (1 - d.y / H) * .3 * (1 - shown));
+        if (g <= 0) continue;
+        const x = d.x + d.ox, y = d.y + d.oy + (1 - g) * 50, r = d.r * g;
+        ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.284);
+      }
+      ctx.fill();
+    }
+    img.onload = () => {
+      build();
+      if (!motion) return;
+      const o = { v: 0 };
+      gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onUpdate: () => { shown = o.v; } });
+      const tick = () => { if (c.getBoundingClientRect().bottom > 0) paint(); };
+      gsap.ticker.add(tick);
+      cleanup.push(() => gsap.ticker.remove(tick));
+    };
+    img.src = c.dataset.src;
+    return { measure: () => img.complete && img.width && build() };
+  }
+
+  /* ---------- Kaydırmaya bağlı küçük sahneler ---------- */
+  function initScenes(root, cleanup) {
+    if (!motion) return;
+
+    // bölümler: üst köşeleri yuvarlak gelir, ekrana yerleştikçe düzleşir
+    const secs = $$('main > section', root);
+    secs.forEach((s, i) => {
+      if (i === 0 || s.classList.contains('reel') || secs[i - 1].classList.contains('reel')) return;
+      s.classList.add('curtain');
+      gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
+    });
+
+    // açılış: kaydırınca isim yukarı kayar, portre yavaşça büyür
+    const hero = $('.hero', root);
+    if (hero) {
+      const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
+      gsap.to($('.name', hero), { yPercent: -40, ease: 'none', scrollTrigger: st });
+      gsap.to($('.hero-portrait', hero), { yPercent: 16, scale: 1.1, ease: 'none', scrollTrigger: { ...st } });
+    }
+
+    // başlıklar: kelimeler maskenin altından döner gelir
+    $$('main h2, .work h3, .mini h4', root).forEach(h => {
+      if (h.children.length || h.classList.contains('big')) return;
+      const words = h.textContent.trim().split(/\s+/);
+      h.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<span class="mask-w"><span>${w}</span></span>`).join(' ')}</span>`;
+      gsap.from($$('.mask-w > span', h), { yPercent: 115, rotate: 7, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: h, start: 'top 88%' } });
+    });
+
+    // hakkımda ve iletişim satırları sırayla gelir
+    $$('.info > div', root).forEach((d, i) => gsap.from(d, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', delay: i * .08, scrollTrigger: { trigger: d.parentElement, start: 'top 85%' } }));
+    $$('.ways', root).forEach(u => gsap.from(u.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
+    $$('.also, .contact > p, .bio, .eyebrow, .field, .form-foot', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+
+    $$('.contact footer', root).forEach(f => gsap.from(f.children, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: f, start: 'top bottom' } }));
+
+    // yolculuk: çizgi kaydırdıkça uzar, geçilen yıl pembe yanar
+    $$('.timeline', root).forEach(tl => {
+      gsap.fromTo(tl, { '--line': 0 }, { '--line': 1, ease: 'none', scrollTrigger: { trigger: tl, start: 'top 65%', end: 'bottom 65%', scrub: true } });
+      $$('li', tl).forEach(li => {
+        ScrollTrigger.create({ trigger: li, start: 'top 65%', toggleClass: 'on' });
+        gsap.from(li.children, { x: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: li, start: 'top 88%' } });
+      });
+    });
+
+    // diğer projeler: kartlar dönerek gelir
+    $$('.more-title', root).forEach(h => gsap.from(h, { yPercent: 80, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: h, start: 'top 90%' } }));
+
+    $$('.tech-list', root).forEach(u => gsap.from(u.children, { y: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
+
+    // yetenekler: soldan kayarak girer
+    $$('.stretch', root).forEach(u => gsap.from(u.children, { xPercent: -35, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 80%' } }));
+
+    // hızlı kaydırınca büyük yazılar hafifçe eğilir
+    const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year', root);
+    if (lenis && skewers.length) {
+      const sk = gsap.quickTo(skewers, 'skewY', { duration: .6, ease: 'power3' }), lim = gsap.utils.clamp(-7, 7);
+      const tk = () => sk(lim(-lenis.velocity * .22));
+      gsap.ticker.add(tk);
+      cleanup.push(() => gsap.ticker.remove(tk));
+    }
+
+    $$('[data-words]', root).forEach(el => {
+      const words = el.textContent.trim().split(/\s+/);
+      el.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<i style="display:inline-block;font-style:normal">${w}</i>`).join(' ')}</span>`;
+      gsap.fromTo($$('i', el), { opacity: .16 }, { opacity: 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 55%', scrub: true } });
+    });
+
+    // projeler: başlık ve kart aşağıdan gelir, ekran görüntüsü kaydırmayla akar
+    $$('.work', root).forEach(w => {
+      const frame = $('.frame', w);
+      gsap.fromTo(frame, { scale: .78, rotationX: 24, yPercent: 14, borderRadius: 56, transformPerspective: 1400, transformOrigin: '50% 100%' },
+        { scale: 1, rotationX: 0, yPercent: 0, borderRadius: 14, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
+      gsap.from(w.querySelectorAll('.work-text > *'), { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .07, delay: .15, scrollTrigger: { trigger: w, start: 'top 70%' } });
+      gsap.from($$('.tags li', w), { scale: 0, opacity: 0, duration: .7, ease: 'back.out(2.5)', stagger: .06, scrollTrigger: { trigger: w, start: 'top 55%' } });
+    });
+    $$('.mini', root).forEach(m => {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: m, start: 'top 85%' } });
+      tl.fromTo($('.mini-shot', m), { clipPath: 'inset(100% 0% 0% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.3, ease: 'expo.inOut' })
+        .from($('.mini-shot img', m), { scale: 1.4, duration: 1.6, ease: 'expo.out' }, .2)
+        .from([...m.children].slice(1), { y: 40, opacity: 0, duration: .9, ease: 'expo.out', stagger: .07 }, .5)
+        .from($$('.tags li', m), { scale: 0, opacity: 0, duration: .6, ease: 'back.out(2.5)', stagger: .06 }, .9);
+      gsap.to($('.mini-shot img', m), { yPercent: -6, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'bottom top', scrub: true } });
+    });
+    $$('.work .shot, .frame-wide .shot', root).forEach(img => {
+      const screen = img.closest('.screen');
+      gsap.to(img, {
+        y: () => -Math.min(img.offsetHeight - screen.clientHeight, screen.clientHeight * 1.2), ease: 'none',
+        scrollTrigger: { trigger: screen, start: 'top 70%', end: 'bottom top', scrub: true, invalidateOnRefresh: true }
+      });
+    });
+    // hizmetler: kartlar üst üste yığılır, alttaki küçülüp kararır
+    const cards = $$('.service-list li', root);
+    cards.forEach((li, i) => {
+      gsap.from(li, { yPercent: 25, rotation: i % 2 ? 2.5 : -2.5, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 95%' } });
+      gsap.from(li.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .08, delay: .1, scrollTrigger: { trigger: li, start: 'top 85%' } });
+      const next = cards[i + 1];
+      if (next) gsap.to(li, { scale: .9, '--dim': .35, ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } });
+    });
+
+    // beceriler: ekranın ortasındaki satır genişler
+    const rows = $$('.stretch li', root);
+    if (rows.length) ScrollTrigger.create({
+      trigger: rows[0].parentElement, start: 'top bottom', end: 'bottom top',
+      onUpdate: () => rows.forEach(li => {
+        const b = li.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - innerHeight * .52) / (innerHeight * .42);
+        li.firstElementChild.style.fontStretch = 56 + 74 * Math.pow(clamp(1 - d), 1.4) * (innerWidth > 900 ? 1 : .55) + '%';
+      })
+    });
+
+    $$('.bars li', root).forEach(li => gsap.fromTo(li, { '--p': 0 }, { '--p': 1, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 88%' } }));
+
+    $$('.phone img', root).forEach((img, i) => gsap.to(img, {
+      y: () => -(img.offsetHeight - img.parentElement.clientHeight) * [.55, .8, .62][i], ease: 'none',
+      scrollTrigger: { trigger: img.parentElement, start: 'top 80%', end: 'bottom top', scrub: .5, invalidateOnRefresh: true }
+    }));
+
+    const mm = gsap.matchMedia();
+    mm.add('(min-width:901px)', () => {
+      const reel = $('.reel', root);
+      if (!reel) return;
+      const track = $('.reel-track', reel), dist = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
+      const size = () => { reel.style.height = dist() + innerHeight + 'px'; };
+      size();
+      ScrollTrigger.addEventListener('refreshInit', size);
+      gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: reel, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
+      return () => { ScrollTrigger.removeEventListener('refreshInit', size); reel.style.height = ''; };
+    });
+
+    $$('.contact .big', root).forEach(el => {
+      const o = { t: 0 };
+      gsap.to(o, {
+        t: 1, ease: 'none', onUpdate: () => { el.style.fontStretch = 50 + ((el._fit || 100) - 50) * o.t + '%'; },
+        scrollTrigger: { trigger: el, start: 'top 100%', end: 'clamp(top 30%)', scrub: .3 }
+      });
+    });
+  }
+
+  /* ---------- İmleç etiketi ---------- */
+  const cursor = $('.cursor');
+  if (finePointer && motion && cursor) {
+    const xTo = gsap.quickTo(cursor, 'x', { duration: .45, ease: 'power3' });
+    const yTo = gsap.quickTo(cursor, 'y', { duration: .45, ease: 'power3' });
+    addEventListener('pointermove', e => {
+      xTo(e.clientX); yTo(e.clientY);
+      const t = e.target.closest && e.target.closest('[data-cursor]');
+      cursor.classList.toggle('on', !!t);
+      if (t) cursor.textContent = t.dataset.cursor;
+    }, { passive: true });
+  }
+
+  /* ---------- Mıknatıslı butonlar ---------- */
+  if (finePointer && motion) {
+    let mag = null;
+    addEventListener('pointermove', e => {
+      const t = e.target.closest && e.target.closest('[data-magnetic]');
+      if (mag && mag !== t) { gsap.to(mag, { x: 0, y: 0, duration: .8, ease: 'elastic.out(1,.4)' }); mag = null; }
+      if (!t) return;
+      mag = t;
+      const b = t.getBoundingClientRect(), x = gsap.getProperty(t, 'x'), y = gsap.getProperty(t, 'y');
+      gsap.to(t, { x: (e.clientX - b.left + x - b.width / 2) * .35, y: (e.clientY - b.top + y - b.height / 2) * .45, duration: .4, ease: 'power3.out' });
+    }, { passive: true });
+    // fare pencereden çıkınca buton yerine döner
+    const geri = () => { if (mag) { gsap.to(mag, { x: 0, y: 0, duration: .8, ease: 'elastic.out(1,.4)' }); mag = null; } };
+    document.documentElement.addEventListener('pointerleave', geri);
+    addEventListener('blur', geri);
+  }
+
+  /* ---------- Arka plan müziği ----------
+     Tarayıcılar sesi kendiliğinden başlatmaya izin vermez: müzik butona basınca başlar.
+     Sayfalar arası geçişte <audio> değişmediği için çalmaya devam eder. */
+  const sound = $('.sound'), audio = $('#muzik');
+  if (sound && audio) {
+    const vol = { v: 0 };
+    const hatirla = (v, k = 'muzik') => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const wrap = sound.closest('.sound-wrap'), range = $('.vol-range'), out = $('.vol-out');
+    // ses seviyesi (0-100), son seçilen hatırlanır
+    let seviye = 40;
+    try { const k = parseInt(localStorage.getItem('muzik-ses'), 10); if (k >= 0 && k <= 100) seviye = k; } catch (e) {}
+    const HEDEF = () => (seviye / 100) ** 1.6; // kulağa daha doğal gelen eğri
+    const ciz = () => { if (range) { range.value = seviye; range.style.setProperty('--v', seviye + '%'); } if (out) out.textContent = seviye; };
+    ciz();
+    if (range) range.addEventListener('input', () => {
+      seviye = +range.value; ciz(); hatirla(seviye, 'muzik-ses');
+      if (sound.classList.contains('on')) { gsap.killTweensOf(vol); vol.v = audio.volume = HEDEF(); }
+    });
+    // açınca kaydırıcı kısa süre görünür
+    let gizle;
+    const goster = () => { if (!wrap) return; wrap.classList.add('show'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); };
+    if (wrap) wrap.addEventListener('pointerenter', () => clearTimeout(gizle));
+    if (range && wrap) {
+      const birak = () => { wrap.classList.remove('drag'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); };
+      range.addEventListener('pointerdown', () => {
+        wrap.classList.add('drag'); clearTimeout(gizle);
+        addEventListener('pointerup', birak); addEventListener('pointercancel', birak);
+      });
+    }
+    const fade = (to, d, done) => gsap.to(vol, { v: to, duration: d, ease: 'power1.inOut', overwrite: true, onUpdate: () => { audio.volume = vol.v; }, onComplete: done });
+    const show = on => {
+      sound.classList.toggle('on', on);
+      sound.setAttribute('aria-pressed', String(on));
+      sound.setAttribute('aria-label', on ? 'Müziği kapat' : 'Müziği aç');
+    };
+    const play = () => {
+      audio.volume = vol.v;
+      show(true); hatirla('1'); fade(HEDEF(), 1.5); goster();
+      const p = audio.play();
+      if (p) p.catch(() => { show(false); hatirla('0'); });
+    };
+    const stop = () => { show(false); hatirla('0'); fade(0, .6, () => audio.pause()); };
+    sound.addEventListener('click', () => (sound.classList.contains('on') ? stop() : play()));
+    // daha önce açık bıraktıysa ilk dokunuşta yeniden başlar
+    let acik = false;
+    try { acik = localStorage.getItem('muzik') === '1'; } catch (e) {}
+    if (acik) {
+      const first = e => {
+        removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true);
+        if (!(e.target.closest && e.target.closest('.sound-wrap')) && !sound.classList.contains('on')) play();
+      };
+      addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+    }
+  }
+
+  /* ---------- İletişim formu ----------
+     PHP olan sunucuda iletisim.php ile e-posta gönderir.
+     GitHub Pages PHP çalıştırmaz: orada mesaj hazır şekilde WhatsApp'ta açılır. */
+  const WA = '905343086677';
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('.contact-form');
+    if (!f) return;
+    e.preventDefault();
+    const status = $('.form-status', f), btn = $('button[type="submit"]', f), d = new FormData(f);
+    const ad = String(d.get('ad')).trim(), iletisim = String(d.get('iletisim')).trim(), mesaj = String(d.get('mesaj')).trim();
+    const say = (text, cls = '') => { status.textContent = text; status.className = 'form-status ' + cls; };
+    if (!ad || !iletisim || mesaj.length < 5) { say('Lütfen adını, iletişim bilgini ve mesajını yaz.', 'err'); return; }
+    const wa = `https://wa.me/${WA}?text=${encodeURIComponent(`Merhaba Yusuf, ben ${ad}.\n\n${mesaj}\n\nİletişim: ${iletisim}`)}`;
+    if (/\.github\.io$/.test(location.hostname)) {
+      window.open(wa, '_blank', 'noopener');
+      say("Mesajın WhatsApp'ta hazır, göndermen yeterli.", 'ok');
+      return;
+    }
+    btn.disabled = true;
+    say('Gönderiliyor…');
+    try {
+      const r = await fetch(f.action, { method: 'POST', body: d, headers: { Accept: 'application/json' } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Mesaj gönderilemedi.');
+      f.reset();
+      say('Mesajın geldi, sana dönerim.', 'ok');
+    } catch (err) {
+      say(err.message + ' ', 'err');
+      const a = document.createElement('a');
+      Object.assign(a, { href: wa, target: '_blank', rel: 'noopener', className: 'link', textContent: "WhatsApp'tan gönder" });
+      status.append(a);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* ---------- Sayfa ömrü ---------- */
+  let page = null;
+  function mount() {
+    const root = $('main'), cleanup = [];
+    let name, portrait;
+    const fits = () => $$('[data-fit]', root).forEach(el => {
+      if (getComputedStyle(el).whiteSpace !== 'nowrap') { el.style.fontStretch = ''; return; }
+      const before = el.style.fontStretch;
+      el._fit = fitWidth(el);
+      if (motion && el.closest('.contact')) el.style.fontStretch = before || '50%';
+    });
+    const ctx = gsap.context(() => {
+      fits();
+      name = initName(root, cleanup);
+      portrait = initPortrait(root, cleanup);
+      initScenes(root, cleanup);
+    });
+    const tones = $$('[data-tone]', root);
+    let lastY = scrollY;
+    const tone = () => {
+      const el = tones.find(t => { const b = t.getBoundingClientRect(); return b.top <= 32 && b.bottom > 32; });
+      if (!el) return;
+      nav.classList.toggle('on-dark', el.dataset.tone === 'light');
+      // aşağı inerken menü gizlenir, yukarı çıkınca zeminli gelir
+      const y = scrollY, top = y < 10;
+      nav.style.backgroundColor = top ? 'transparent' : getComputedStyle(el).backgroundColor;
+      if (top) nav.classList.remove('away');
+      else if (Math.abs(y - lastY) > 2) nav.classList.toggle('away', y > lastY);
+      lastY = y;
+    };
+    gsap.ticker.add(tone);
+    let w = innerWidth, h = innerHeight, timer;
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (innerWidth === w && Math.abs(innerHeight - h) < 140) return;   // mobil adres çubuğu
+        w = innerWidth; h = innerHeight;
+        fits(); name && name.measure(); portrait && portrait.measure();
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+    addEventListener('resize', onResize);
+    page = { destroy() { gsap.ticker.remove(tone); removeEventListener('resize', onResize); cleanup.forEach(f => f()); ctx.revert(); } };
+    ScrollTrigger.refresh();
+  }
+
+  function goHash(hash, instant) {
+    const el = hash && document.getElementById(hash.slice(1));
+    if (el) scrollTo(el, instant);
+  }
+
+  /* ---------- Sayfa yenilenmeden geçiş ---------- */
+  const key = u => u.pathname.replace(/index\.html$/, '');
+  let current = key(location), busy = false;
+
+  function swap(doc, url, push) {
+    page.destroy();
+    if (push) history.pushState({}, '', url);
+    current = key(new URL(url, location.href));
+    document.title = doc.title;
+    const color = $('meta[name="theme-color"]', doc);
+    if (color) $('meta[name="theme-color"]').content = color.content;
+    const next = document.importNode($('main', doc), true);
+    $('main').replaceWith(next);
+    cursor && cursor.classList.remove('on');
+    if (lenis) lenis.resize();
+    scrollTo(0, true); window.scrollTo(0, 0);
+    mount();
+    if (lenis) lenis.resize();
+    goHash(new URL(url, location.href).hash, true);
+    next.focus({ preventScroll: true });
+  }
+
+  async function visit(url, { push = true, frame = null } = {}) {
+    if (busy) return;
+    busy = true;
+    try {
+      const load = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html'));
+      if (!motion) { swap(await load, url, push); return; }
+      lenis.stop();
+      if (frame) await expand(frame, load, url, push);
+      else {
+        const sheet = $('.sheet');
+        await gsap.fromTo(sheet, { yPercent: 101 }, { yPercent: 0, duration: .65, ease: 'expo.inOut' });
+        swap(await load, url, push);
+        await gsap.to(sheet, { yPercent: -101, duration: .75, ease: 'expo.inOut', delay: .05 });
+        gsap.set(sheet, { yPercent: 101 });
+      }
+    } catch (e) {
+      location.href = url;
+    } finally {
+      busy = false;
+      lenis && lenis.start();
+    }
+  }
+
+  // proje önizlemesi, proje sayfasındaki çerçevenin yerine büyüyerek oturur
+  async function expand(frame, load, url, push) {
+    const from = frame.getBoundingClientRect(), doc = await load;
+    const ghost = frame.cloneNode(true);
+    ghost.className = 'frame ghost';
+    ghost.removeAttribute('data-cursor');
+    Object.assign(ghost.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+    const gs = $('.screen', ghost);
+    gs.style.aspectRatio = 'auto'; gs.style.height = 'calc(100% - 38px)';
+    document.body.append(ghost);
+    frame.style.visibility = 'hidden';
+    const bg = document.createElement('div');
+    Object.assign(bg.style, { position: 'fixed', inset: 0, zIndex: 65, background: '#2b5640', clipPath: `inset(${from.top}px ${innerWidth - from.right}px ${innerHeight - from.bottom}px ${from.left}px round 14px)` });
+    document.body.append(bg);
+    gsap.to('.work-text', { y: -40, opacity: 0, duration: .35, ease: 'power2.in' });
+    await gsap.to(bg, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: .7, ease: 'expo.inOut' });
+    swap(doc, url, push);
+    bg.remove();
+    const target = $('.case-hero .frame'), to = target.getBoundingClientRect();
+    target.style.visibility = 'hidden';
+    const title = $('.case-hero .big'), fit = title._fit, o = { t: 0 };
+    if (fit) gsap.to(o, { t: 1, duration: 1.1, ease: 'expo.out', onUpdate: () => { title.style.fontStretch = 50 + (fit - 50) * o.t + '%'; } });
+    gsap.from(title, { opacity: 0, y: 60, duration: .8, ease: 'expo.out', clearProps: 'opacity,transform' });
+    gsap.from($$('.case-intro > *'), { opacity: 0, y: 40, duration: .8, delay: .15, stagger: .08, ease: 'expo.out', clearProps: 'opacity,transform' });
+    gsap.to($('.shot', ghost), { y: 0, duration: .9, ease: 'expo.inOut' });
+    await gsap.to(ghost, { left: to.left, top: to.top, width: to.width, height: to.height, duration: .9, ease: 'expo.inOut' });
+    target.style.visibility = '';
+    ghost.remove();
+  }
+
+  document.addEventListener('click', e => {
+    const copy = e.target.closest('[data-copy]');
+    if (copy) {
+      const label = copy.textContent;
+      const done = ok => { copy.textContent = ok ? 'Kopyalandı' : copy.dataset.copy; setTimeout(() => { copy.textContent = label; }, 2000); };
+      navigator.clipboard ? navigator.clipboard.writeText(copy.dataset.copy).then(() => done(true), () => done(false)) : done(false);
+      return;
+    }
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    const url = new URL(a.href);
+    if (url.origin !== location.origin || a.classList.contains('skip')) return;
+    e.preventDefault();
+    if (busy) return;
+    if (key(url) === current) {
+      if (url.hash) { goHash(url.hash); history.replaceState({}, '', url); }
+      else scrollTo(0);
+      return;
+    }
+    const frame = a.hasAttribute('data-expand') ? (a.closest('.work') || document).querySelector('.frame') : null;
+    visit(url.href, { frame });
+  });
+  addEventListener('popstate', () => { if (key(location) !== current) visit(location.href, { push: false }); else goHash(location.hash); });
+
+  // yazı tipleri gelmeden ölçüm yapılmaz
+  const fonts = Promise.all([document.fonts.load('900 40px Anybody', 'Yusuf'), document.fonts.load('900 40px Anybody', 'ğş')]);
+  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).finally(() => { mount(); goHash(location.hash, true); });
+})();

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /iletisim.php
+
+Sitemap: https://egeodcglu.github.io/sitemap.xml
