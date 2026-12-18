@@ -54,18 +54,19 @@
       chars.push(...$$('.ch', l));
     });
     let fits = [];
-    const measure = () => { chars.forEach(c => { c.style.fontWeight = ''; }); fits = lines.map(fitWidth); };
+    // harf kutuları sabit genişlikte tutulur: kalınlık değişince yandaki harfler kaymaz (düzen kayması olmaz)
+    const measure = () => {
+      chars.forEach(c => { c.style.fontWeight = ''; c.style.width = ''; });
+      fits = lines.map(fitWidth);
+      const ws = chars.map(c => c.getBoundingClientRect().width);
+      chars.forEach((c, i) => { c.style.width = ws[i] + 'px'; });
+    };
     measure();
     if (!motion) return { measure };
 
-    // dar başlar, satıra yayılır
-    const spread = { t: 0 };
+    // dar başlar, satıra yayılır (dönüşümle: düzeni kaydırmaz)
     let ready = false;
-    gsap.to(spread, {
-      t: 1, duration: 1.5, ease: 'expo.inOut', delay: .1,
-      onUpdate: () => lines.forEach((l, i) => { l.style.fontStretch = 50 + (fits[i] - 50) * spread.t + '%'; }),
-      onComplete: () => { ready = true; }
-    });
+    gsap.from(lines, { scaleX: .45, transformOrigin: '0% 50%', duration: 1.5, ease: 'expo.inOut', delay: .1, onComplete: () => { ready = true; } });
     gsap.from(chars, { yPercent: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: .03, delay: .05 });
     gsap.from($$('.hero-role, .hero-foot > *', root), { y: 40, opacity: 0, duration: .9, ease: 'power3.out', delay: 1, stagger: .1 });
 

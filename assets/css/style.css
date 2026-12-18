@@ -63,7 +63,7 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .hero-role span{width:clamp(32px,4vw,64px);height:2px;border-radius:2px;background:var(--pembe);box-shadow:0 0 14px rgba(251,51,164,.8)}
 .name{position:relative;color:var(--pembe);text-shadow:0 0 70px rgba(251,51,164,.35);font-size:min(17.2vw,26svh);line-height:1;font-weight:900;letter-spacing:-.02em;margin-bottom:clamp(18px,3.4vh,40px)}
 .name .line{display:block;width:max-content;white-space:nowrap;font-stretch:100%}
-.name .ch{display:inline-block;white-space:pre}
+.name .ch{display:inline-block;white-space:pre;text-align:center}
 .hero-foot{position:relative;display:flex;justify-content:space-between;gap:24px 48px;font-size:clamp(17px,1.4vw,24px);line-height:1.35;font-weight:500}
 .hero-foot p{max-width:24em}
 .hero-foot{align-items:flex-end}
