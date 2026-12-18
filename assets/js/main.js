@@ -356,9 +356,12 @@
     // açınca kaydırıcı kısa süre görünür
     let gizle;
     const goster = () => { if (!wrap) return; wrap.classList.add('show'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); };
-    if (wrap) wrap.addEventListener('pointerenter', () => clearTimeout(gizle));
+    if (wrap) wrap.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') clearTimeout(gizle); });
+    const kapat = () => { if (!wrap) return; clearTimeout(gizle); wrap.classList.remove('show', 'drag'); };
+    // dışarı dokununca ses paneli kapanır
+    document.addEventListener('pointerdown', e => { if (wrap && !wrap.contains(e.target)) kapat(); });
     if (range && wrap) {
-      const birak = () => { wrap.classList.remove('drag'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); };
+      const birak = e => { if (e && e.pointerType !== 'mouse') range.blur(); wrap.classList.remove('drag'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); };
       range.addEventListener('pointerdown', () => {
         wrap.classList.add('drag'); clearTimeout(gizle);
         addEventListener('pointerup', birak); addEventListener('pointercancel', birak);
@@ -376,7 +379,7 @@
       const p = audio.play();
       if (p) p.catch(() => { show(false); hatirla('0'); });
     };
-    const stop = () => { show(false); hatirla('0'); fade(0, .6, () => audio.pause()); };
+    const stop = () => { show(false); hatirla('0'); fade(0, .6, () => audio.pause()); kapat(); if (finePointer) return; sound.blur(); };
     sound.addEventListener('click', () => (sound.classList.contains('on') ? stop() : play()));
     // daha önce açık bıraktıysa ilk dokunuşta yeniden başlar
     let acik = false;

@@ -234,7 +234,7 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 .sound{position:relative;pointer-events:auto;display:flex;align-items:center;height:40px;min-width:40px;padding:0 13px;border-radius:999px;
   background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1.5px solid rgba(251,51,164,.6);color:var(--pembe);
   transition:border-color .3s,background-color .3s,color .3s,box-shadow .4s}
-@media (hover:hover){.sound:hover{border-color:var(--pembe);box-shadow:0 6px 30px -8px rgba(251,51,164,.7)}}
+@media (hover:hover) and (pointer:fine){.sound:hover{border-color:var(--pembe);box-shadow:0 6px 30px -8px rgba(251,51,164,.7)}}
 .sound .eq{display:flex;align-items:center;gap:2.5px;height:16px}
 .sound .eq i{width:2.5px;height:100%;border-radius:2px;background:currentColor;transform:scaleY(.25);transition:transform .45s var(--ease)}
 .sound.on .eq i{animation:eq .9s ease-in-out infinite}
@@ -245,14 +245,14 @@ body::after{content:"";position:fixed;inset:0;z-index:95;pointer-events:none;opa
 @keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
 .sound-label{max-width:0;overflow:hidden;white-space:nowrap;font-weight:600;font-size:14px;transition:max-width .6s var(--ease),margin .6s var(--ease)}
 .sound-wrap.show .sound-label,.sound:focus-visible .sound-label{max-width:12em;margin-left:10px}
-@media (hover:hover){.sound-wrap:hover .sound-label{max-width:12em;margin-left:10px}}
+@media (hover:hover) and (pointer:fine){.sound-wrap:hover .sound-label{max-width:12em;margin-left:10px}}
 .sound:not(.on)::after{content:"";position:absolute;inset:-1.5px;border-radius:inherit;border:1.5px solid currentColor;pointer-events:none;animation:ping 2.4s ease-out 1.2s 3 both}
 @keyframes ping{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
 /* Ses seviyesi: butonun altında, üzerine gelince ya da dokununca açılır */
 .sound-wrap{position:relative;pointer-events:auto;align-self:center;display:flex}
 .vol{position:absolute;top:100%;left:50%;padding-top:10px;transform:translate(-50%,-6px);opacity:0;visibility:hidden;transition:opacity .3s,transform .4s var(--ease),visibility 0s .4s}
 .sound-wrap:has(:focus-visible) .vol,.sound-wrap.show .vol,.sound-wrap.drag .vol{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s,transform .4s var(--ease),visibility 0s}
-@media (hover:hover){.sound-wrap:hover .vol{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s,transform .4s var(--ease),visibility 0s}}
+@media (hover:hover) and (pointer:fine){.sound-wrap:hover .vol{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s,transform .4s var(--ease),visibility 0s}}
 .vol-box{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:999px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1.5px solid rgba(251,51,164,.45);color:var(--beyaz);font-size:13px;font-weight:600;box-shadow:0 14px 40px -14px rgba(251,51,164,.55)}
 .vol-out{min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums;color:var(--pembe)}
 .vol-range{--v:40%;-webkit-appearance:none;appearance:none;width:130px;height:6px;border-radius:6px;background:linear-gradient(var(--pembe),var(--pembe)) 0/var(--v) 100% no-repeat,rgba(255,255,255,.18);cursor:pointer;margin:0}
@@ -369,6 +369,7 @@ main[data-page="case"] .phone{border-color:#1a1815}
 
 /* telefon menüsü */
 .menu-btn,.menu{display:none}
+.menu-btn,.menu.open{pointer-events:auto}
 @media (max-width:640px){
   .nav nav > a{display:none!important}
   .nav.menu-open{transform:none!important}
