@@ -363,9 +363,10 @@
   }
 
   /* ---------- İletişim formu ----------
-     PHP olan sunucuda iletisim.php ile e-posta gönderir.
-     GitHub Pages PHP çalıştırmaz: orada mesaj hazır şekilde WhatsApp'ta açılır. */
+     Mesaj Formspree üzerinden e-posta olarak gelir (GitHub Pages PHP çalıştırmaz).
+     Formspree kimliği boşsa: PHP olan sunucuda iletisim.php, GitHub Pages'te WhatsApp. */
   const WA = '905343086677';
+  const FORMSPREE = 'mbgyaoyv'; // formspree.io/f/ sonrasındaki kimlik
   document.addEventListener('submit', async e => {
     const f = e.target.closest('.contact-form');
     if (!f) return;
@@ -375,7 +376,8 @@
     const say = (text, cls = '') => { status.textContent = text; status.className = 'form-status ' + cls; };
     if (!ad || !iletisim || mesaj.length < 5) { say('Lütfen adını, iletişim bilgini ve mesajını yaz.', 'err'); return; }
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(`Merhaba Yusuf, ben ${ad}.\n\n${mesaj}\n\nİletişim: ${iletisim}`)}`;
-    if (/\.github\.io$/.test(location.hostname)) {
+    if (d.get('website')) { f.reset(); say('Mesajın geldi, sana dönerim.', 'ok'); return; } // bot tuzağı
+    if (!FORMSPREE && /\.github\.io$/.test(location.hostname)) {
       window.open(wa, '_blank', 'noopener');
       say("Mesajın WhatsApp'ta hazır, göndermen yeterli.", 'ok');
       return;
@@ -383,9 +385,17 @@
     btn.disabled = true;
     say('Gönderiliyor…');
     try {
-      const r = await fetch(f.action, { method: 'POST', body: d, headers: { Accept: 'application/json' } });
+      let url = f.action, body = d;
+      if (FORMSPREE) {
+        url = 'https://formspree.io/f/' + FORMSPREE;
+        body = new FormData();
+        body.append('Ad', ad); body.append('İletişim', iletisim); body.append('Mesaj', mesaj);
+        body.append('_subject', 'Portfolyo: ' + ad + ' mesaj gönderdi');
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(iletisim)) body.append('email', iletisim); // yanıtla deyince ona gider
+      }
+      const r = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.error || 'Mesaj gönderilemedi.');
+      if (!r.ok || !j.ok) throw new Error(FORMSPREE ? 'Mesaj şu an gönderilemedi.' : (j.error || 'Mesaj gönderilemedi.'));
       f.reset();
       say('Mesajın geldi, sana dönerim.', 'ok');
     } catch (err) {
