@@ -16,6 +16,12 @@
   const pointer = { x: -9999, y: -9999 };
   addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
+  const touchAt = e => { const t = e.touches[0]; if (t) { pointer.x = t.clientX; pointer.y = t.clientY; } };
+  const touchEnd = e => { if (!e.touches.length) pointer.x = pointer.y = -9999; };
+  addEventListener('touchstart', touchAt, { passive: true });
+  addEventListener('touchmove', touchAt, { passive: true });
+  addEventListener('touchend', touchEnd);
+  addEventListener('touchcancel', touchEnd);
 
   let lenis = null;
   if (motion) {
@@ -130,21 +136,38 @@
       ctx.fillStyle = color || (color = getComputedStyle(c).color);
       const b = c.getBoundingClientRect(), mx = pointer.x - b.left, my = pointer.y - b.top, R = Math.min(W, H) * .22;
       ctx.beginPath();
+      let moving = false;
       for (const d of dots) {
         const dx = d.x - mx, dy = d.y - my, q = Math.hypot(dx, dy) || 1, f = q < R ? (1 - q / R) * R * .4 : 0;
         d.ox += (dx / q * f - d.ox) * .12; d.oy += (dy / q * f - d.oy) * .12;
+        if (!moving && (Math.abs(d.ox) > .3 || Math.abs(d.oy) > .3)) moving = true;
         const g = clamp(shown * 2 - d.n - (1 - d.y / H) * .3 * (1 - shown));
         if (g <= 0) continue;
         const x = d.x + d.ox, y = d.y + d.oy + (1 - g) * 50, r = d.r * g;
         ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.284);
       }
       ctx.fill();
+      return moving;
     }
     img.onload = () => {
       build();
       if (!motion) return;
       const o = { v: 0 };
-      if (lite) { gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onUpdate: () => { shown = o.v; paint(); } }); return; }
+      if (lite) {
+        let intro = true, on = false;
+        const stop = () => { if (on) { gsap.ticker.remove(tick); on = false; } };
+        const tick = () => {
+          if (c.getBoundingClientRect().bottom <= 0) { stop(); return; }
+          const moving = paint();
+          if (!intro && pointer.x === -9999 && !moving) stop();
+        };
+        const wake = () => { if (!on && c.getBoundingClientRect().bottom > 0) { on = true; gsap.ticker.add(tick); } };
+        gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onStart: wake, onUpdate: () => { shown = o.v; }, onComplete: () => { intro = false; } });
+        addEventListener('touchstart', wake, { passive: true });
+        addEventListener('touchmove', wake, { passive: true });
+        cleanup.push(() => { stop(); removeEventListener('touchstart', wake); removeEventListener('touchmove', wake); });
+        return;
+      }
       gsap.to(o, { v: 1, duration: 2.2, ease: 'power2.out', delay: .3, onUpdate: () => { shown = o.v; } });
       const tick = () => { if (c.getBoundingClientRect().bottom > 0) paint(); };
       gsap.ticker.add(tick);
@@ -412,6 +435,24 @@
       btn.disabled = false;
     }
   });
+
+  /* ---------- Telefon menüsü ---------- */
+  const menuBtn = $('.menu-btn'), menu = $('#mobil-menu');
+  if (menuBtn && menu) {
+    const setMenu = open => {
+      menuBtn.setAttribute('aria-expanded', open);
+      menuBtn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+      menu.classList.toggle('open', open);
+      menu.inert = !open;
+      nav.classList.toggle('menu-open', open);
+    };
+    menu.inert = true;
+    menuBtn.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+    menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+    document.addEventListener('pointerdown', e => { if (menu.classList.contains('open') && !e.target.closest('.menu, .menu-btn')) setMenu(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
+    matchMedia('(min-width:641px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
+  }
 
   /* ---------- Sayfa ömrü ---------- */
   let page = null;
