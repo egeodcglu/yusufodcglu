@@ -101,16 +101,6 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .shot{width:100%;position:absolute;left:0;top:0;transition:scale .8s var(--ease)}
 .work .frame:hover .shot{scale:1.03}
 
-/* Diğer projeler */
-.more{margin-top:clamp(72px,9vw,140px)}
-.more-title{font-size:clamp(26px,2.8vw,44px);font-stretch:88%;margin-bottom:clamp(24px,3vw,44px)}
-.mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px clamp(24px,3vw,56px)}
-.mini-shot{display:block;border-radius:14px;overflow:hidden;aspect-ratio:16/10;background:var(--murekkep);margin-bottom:22px}
-.mini-shot img{width:100%;height:100%;object-fit:cover;object-position:top;transition:scale .8s var(--ease)}
-.mini:hover .mini-shot img{scale:1.05}
-.mini h4{margin:0 0 .4em;font-family:var(--baslik);font-weight:800;font-size:clamp(24px,2.2vw,36px);font-stretch:88%;line-height:1.05;letter-spacing:-.01em}
-.mini p{max-width:30em;margin-bottom:18px}
-.mini .tags{margin-bottom:18px}
 
 /* İmleç etiketi */
 .cursor{position:fixed;left:0;top:0;z-index:80;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:var(--pembe);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;pointer-events:none;scale:0;transition:scale .35s var(--ease)}
@@ -365,7 +355,6 @@ main[data-page="case"] .phone{border-color:#1a1815}
   .ways .link{margin-left:0}
   .contact footer{flex-direction:column;align-items:flex-start}
   .info{grid-template-columns:minmax(0,1fr)}
-  .mini-grid{grid-template-columns:minmax(0,1fr)}
   .frame-wide .screen{aspect-ratio:4/5}
   .case-hero .big{white-space:normal;width:auto;font-size:16vw;font-stretch:78%}
   .bars{gap:22px}

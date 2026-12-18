@@ -171,7 +171,7 @@
     }
 
     // başlıklar: kelimeler maskenin altından döner gelir
-    $$('main h2, .work h3, .mini h4', root).forEach(h => {
+    $$('main h2, .work h3', root).forEach(h => {
       if (h.children.length || h.classList.contains('big')) return;
       const words = h.textContent.trim().split(/\s+/);
       h.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<span class="mask-w"><span>${w}</span></span>`).join(' ')}</span>`;
@@ -193,9 +193,6 @@
         gsap.from(li.children, { x: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: li, start: 'top 88%' } });
       });
     });
-
-    // diğer projeler: kartlar dönerek gelir
-    $$('.more-title', root).forEach(h => gsap.from(h, { yPercent: 80, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: h, start: 'top 90%' } }));
 
     $$('.tech-list', root).forEach(u => gsap.from(u.children, { y: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
 
@@ -224,14 +221,6 @@
         { scale: 1, rotationX: 0, yPercent: 0, borderRadius: 14, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
       gsap.from(w.querySelectorAll('.work-text > *'), { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .07, delay: .15, scrollTrigger: { trigger: w, start: 'top 70%' } });
       gsap.from($$('.tags li', w), { scale: 0, opacity: 0, duration: .7, ease: 'back.out(2.5)', stagger: .06, scrollTrigger: { trigger: w, start: 'top 55%' } });
-    });
-    $$('.mini', root).forEach(m => {
-      const tl = gsap.timeline({ scrollTrigger: { trigger: m, start: 'top 85%' } });
-      tl.fromTo($('.mini-shot', m), { clipPath: 'inset(100% 0% 0% 0% round 14px)' }, { clipPath: 'inset(0% 0% 0% 0% round 14px)', duration: 1.3, ease: 'expo.inOut' })
-        .from($('.mini-shot img', m), { scale: 1.4, duration: 1.6, ease: 'expo.out' }, .2)
-        .from([...m.children].slice(1), { y: 40, opacity: 0, duration: .9, ease: 'expo.out', stagger: .07 }, .5)
-        .from($$('.tags li', m), { scale: 0, opacity: 0, duration: .6, ease: 'back.out(2.5)', stagger: .06 }, .9);
-      gsap.to($('.mini-shot img', m), { yPercent: -6, ease: 'none', scrollTrigger: { trigger: m, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
     $$('.work .shot, .frame-wide .shot', root).forEach(img => {
       const screen = img.closest('.screen');
