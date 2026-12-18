@@ -363,7 +363,7 @@
 
   /* ---------- İletişim formu ----------
      PHP olan sunucuda iletisim.php ile e-posta gönderir.
-     GitHub Pages PHP çalıştırmaz: orada mesaj hazır şekilde WhatsApp'ta açılır. */
+     GitHub Pages (yusufodcglu.com.tr) PHP çalıştırmaz: orada mesaj hazır şekilde WhatsApp'ta açılır. */
   const WA = '905343086677';
   document.addEventListener('submit', async e => {
     const f = e.target.closest('.contact-form');
@@ -374,7 +374,7 @@
     const say = (text, cls = '') => { status.textContent = text; status.className = 'form-status ' + cls; };
     if (!ad || !iletisim || mesaj.length < 5) { say('Lütfen adını, iletişim bilgini ve mesajını yaz.', 'err'); return; }
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(`Merhaba Yusuf, ben ${ad}.\n\n${mesaj}\n\nİletişim: ${iletisim}`)}`;
-    if (/\.github\.io$/.test(location.hostname)) {
+    if (/(\.github\.io|yusufodcglu\.com\.tr)$/.test(location.hostname)) {
       window.open(wa, '_blank', 'noopener');
       say("Mesajın WhatsApp'ta hazır, göndermen yeterli.", 'ok');
       return;
