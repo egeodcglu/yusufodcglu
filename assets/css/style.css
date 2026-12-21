@@ -79,6 +79,7 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .service-list li:nth-child(2){--i:1;background:var(--pembe);color:var(--murekkep)}
 .service-list li:nth-child(3){--i:2;background:var(--mavi);color:#fff}
 .service-list li:nth-child(4){--i:3;background:var(--pembe);color:var(--murekkep)}
+.service-list li:nth-child(5){--i:4;background:var(--mavi);color:#fff}
 .service-list .no{align-self:start;font-family:var(--baslik);font-weight:800;font-size:clamp(20px,1.6vw,26px)}
 .service-list h3{font-size:clamp(27px,3.2vw,52px);font-stretch:84%;transition:font-stretch .5s var(--ease)}
 .service-list li:hover h3{font-stretch:110%}
