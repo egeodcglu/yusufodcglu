@@ -174,7 +174,7 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .form-status.err{color:var(--pembe)}
 
 /* Sosyal medya */
-.socials{display:flex;gap:12px}
+.socials{display:flex;flex-wrap:wrap;gap:12px}
 .social{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px 0 16px;border:1.5px solid currentColor;border-radius:999px;text-decoration:none;font-weight:600;transition:color .45s var(--ease),border-color .45s var(--ease)}
 .social::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:var(--beyaz);transform:translateY(102%);transition:transform .5s var(--ease)}
 .social svg{width:20px;height:20px;transition:transform .5s var(--ease)}
@@ -183,6 +183,8 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .social.gh:hover{color:var(--murekkep)}
 .social.li::before{background:var(--mavi)}
 .social.li:hover{color:#fff;border-color:var(--mavi)}
+.social.ig::before{background:var(--pembe)}
+.social.ig:hover{color:var(--murekkep);border-color:var(--pembe)}
 
 .ways{list-style:none;margin:0 0 0;padding:0;max-width:980px}
 .ways li{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 24px;padding:18px 0;border-top:2px solid currentColor}
