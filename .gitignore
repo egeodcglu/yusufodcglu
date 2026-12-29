@@ -2,6 +2,5 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Özel çalışma dosyaları (fiyat tabloları vb.) siteye yüklenmesin
 *.xlsx
 claude-hafiza.md
