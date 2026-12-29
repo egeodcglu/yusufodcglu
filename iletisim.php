@@ -1,10 +1,8 @@
 <?php
-/* İletişim formu: mesajı e-posta olarak gönderir.
-   JS ile gelen isteğe JSON, JS'siz gönderime yönlendirme ile cevap verir. */
 declare(strict_types=1);
 
 const ALICI = 'yusufodcglu@gmail.com';
-const BEKLEME_SN = 60; // aynı ziyaretçi için iki mesaj arası
+const BEKLEME_SN = 60;
 
 $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
@@ -24,7 +22,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     cevap(false, 'Geçersiz istek.', 405, $json);
 }
 
-// gizli alan doluysa bottur: başarılı görünür ama gönderilmez
 if (!empty($_POST['website'])) {
     cevap(true, '', 200, $json);
 }
@@ -34,7 +31,6 @@ $al = static function (string $ad, int $max): string {
     return mb_substr(trim($deger), 0, $max);
 };
 
-// tek satırlık alanlarda satır sonu olmaz (e-posta başlığına sızmasın)
 $ad       = str_replace("\n", ' ', $al('ad', 80));
 $iletisim = str_replace("\n", ' ', $al('iletisim', 120));
 $mesaj    = $al('mesaj', 3000);

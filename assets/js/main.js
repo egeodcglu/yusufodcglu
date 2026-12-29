@@ -7,7 +7,7 @@
 
   const motion = document.documentElement.classList.contains('motion');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const lite = !finePointer; // telefon/tablet: her karede yeniden düzen ya da boyama gerektiren efektler kapalı
+  const lite = !finePointer;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const clamp = gsap.utils.clamp(0, 1);
@@ -36,7 +36,6 @@
     else target.scrollIntoView();
   };
 
-  /* Yazıyı harf genişliği ekseniyle satıra tam oturtur */
   function fitWidth(el) {
     const cs = getComputedStyle(el.parentElement);
     const room = el.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -50,7 +49,6 @@
     return lo;
   }
 
-  /* ---------- Açılış: isim ---------- */
   function initName(root, cleanup) {
     const lines = $$('.name .line', root);
     if (!lines.length) return null;
@@ -61,7 +59,6 @@
       chars.push(...$$('.ch', l));
     });
     let fits = [];
-    // harf kutuları sabit genişlikte tutulur: kalınlık değişince yandaki harfler kaymaz (düzen kayması olmaz)
     const measure = () => {
       chars.forEach(c => { c.style.fontWeight = ''; c.style.width = ''; });
       fits = lines.map(fitWidth);
@@ -71,14 +68,12 @@
     measure();
     if (!motion) return { measure };
 
-    // dar başlar, satıra yayılır (dönüşümle: düzeni kaydırmaz)
     let ready = false;
     gsap.from(lines, { scaleX: .45, transformOrigin: '0% 50%', duration: 1.5, ease: 'expo.inOut', delay: .1, onComplete: () => { ready = true; } });
     gsap.from(chars, { yPercent: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: .03, delay: .05 });
     gsap.from($$('.hero-role, .hero-foot > *', root), { y: 40, opacity: 0, duration: .9, ease: 'power3.out', delay: 1, stagger: .1 });
 
     if (lite) return { measure };
-    // imlece yakın harfler incelir; imleç yoksa harflerin üstünden bir dalga geçer
     const weights = chars.map(() => 900);
     let time = 0;
     const tick = (t, dt) => {
@@ -106,7 +101,6 @@
     return { measure };
   }
 
-  /* ---------- Açılış: noktalı portre ---------- */
   function initPortrait(root, cleanup) {
     const c = $('.portrait', root);
     if (!c) return null;
@@ -177,11 +171,9 @@
     return { measure: () => img.complete && img.width && build() };
   }
 
-  /* ---------- Kaydırmaya bağlı küçük sahneler ---------- */
   function initScenes(root, cleanup) {
     if (!motion) return;
 
-    // bölümler: üst köşeleri yuvarlak gelir, ekrana yerleştikçe düzleşir
     const secs = $$('main > section', root);
     secs.forEach((s, i) => {
       if (i === 0 || s.classList.contains('reel') || secs[i - 1].classList.contains('reel')) return;
@@ -190,7 +182,6 @@
       else gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
     });
 
-    // açılış: kaydırınca isim yukarı kayar, portre yavaşça büyür
     const hero = $('.hero', root);
     if (hero) {
       const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
@@ -198,7 +189,6 @@
       gsap.to($('.hero-portrait', hero), { yPercent: 16, scale: 1.1, ease: 'none', scrollTrigger: { ...st } });
     }
 
-    // başlıklar: kelimeler maskenin altından döner gelir
     $$('main h2, .work h3', root).forEach(h => {
       if (h.children.length || h.classList.contains('big')) return;
       const words = h.textContent.trim().split(/\s+/);
@@ -206,14 +196,12 @@
       gsap.from($$('.mask-w > span', h), { yPercent: 115, rotate: 7, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: h, start: 'top 88%' } });
     });
 
-    // hakkımda ve iletişim satırları sırayla gelir
     $$('.info > div', root).forEach((d, i) => gsap.from(d, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', delay: i * .08, scrollTrigger: { trigger: d.parentElement, start: 'top 85%' } }));
     $$('.ways', root).forEach(u => gsap.from(u.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
     $$('.also, .contact > p, .bio, .eyebrow, .field, .form-foot', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
 
     $$('.contact footer', root).forEach(f => gsap.from(f.children, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: f, start: 'top bottom' } }));
 
-    // yolculuk: çizgi kaydırdıkça uzar, geçilen yıl pembe yanar
     $$('.timeline', root).forEach(tl => {
       gsap.fromTo(tl, { '--line': 0 }, { '--line': 1, ease: 'none', scrollTrigger: { trigger: tl, start: 'top 65%', end: 'bottom 65%', scrub: true } });
       $$('li', tl).forEach(li => {
@@ -224,10 +212,8 @@
 
     $$('.tech-list', root).forEach(u => gsap.from(u.children, { y: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
 
-    // yetenekler: soldan kayarak girer
     $$('.stretch', root).forEach(u => gsap.from(u.children, { xPercent: -35, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 80%' } }));
 
-    // fiyatlar: satırlar sırayla yükselir, rakamlar sıfırdan sayar
     $$('.price-list', root).forEach(u => {
       gsap.from(u.children, { y: 70, opacity: 0, clipPath: 'inset(100% 0 0 0)', duration: 1.2, ease: 'expo.out', stagger: .09, clearProps: 'clipPath', scrollTrigger: { trigger: u, start: 'top 82%' } });
       const fmt = new Intl.NumberFormat('tr-TR');
@@ -242,12 +228,10 @@
     });
     $$('.pricing-head p, .extras, .pricing-foot > *', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
 
-    // blog: kartlar sırayla yükselir, yazı bölümleri belirerek gelir
     $$('.blog-grid', root).forEach(u => gsap.from(u.children, { y: 90, rotation: (i) => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } }));
     $$('.blog-intro, .post-hero .lead, .post-hero .eyebrow, .post-col > :not(h2)', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
     $$('.post-hero h1:not(.big)', root).forEach(h => gsap.from(h, { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .1 }));
 
-    // hızlı kaydırınca büyük yazılar hafifçe eğilir
     const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year, .p-val b', root);
     if (lenis && !lite && skewers.length) {
       const sk = gsap.quickTo(skewers, 'skewY', { duration: .6, ease: 'power3' }), lim = gsap.utils.clamp(-7, 7);
@@ -262,7 +246,6 @@
       gsap.fromTo($$('i', el), { opacity: .16 }, { opacity: 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 55%', scrub: true } });
     });
 
-    // projeler: başlık ve kart aşağıdan gelir, ekran görüntüsü kaydırmayla akar
     $$('.work', root).forEach(w => {
       const frame = $('.frame', w);
       if (lite) gsap.fromTo(frame, { scale: .86, yPercent: 10, transformOrigin: '50% 100%' }, { scale: 1, yPercent: 0, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
@@ -278,7 +261,6 @@
         scrollTrigger: { trigger: screen, start: 'top 70%', end: 'bottom top', scrub: true, invalidateOnRefresh: true }
       });
     });
-    // hizmetler: kartlar üst üste yığılır, alttaki küçülüp kararır
     const cards = $$('.service-list li', root);
     cards.forEach((li, i) => {
       gsap.from(li, { yPercent: 25, rotation: i % 2 ? 2.5 : -2.5, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 95%' } });
@@ -287,7 +269,6 @@
       if (next) gsap.to(li, { scale: .9, ...(lite ? {} : { '--dim': .35 }), ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } });
     });
 
-    // beceriler: ekranın ortasındaki satır genişler
     const rows = $$('.stretch li', root);
     if (rows.length && !lite) ScrollTrigger.create({
       trigger: rows[0].parentElement, start: 'top bottom', end: 'bottom top',
@@ -325,7 +306,6 @@
     });
   }
 
-  /* ---------- İmleç etiketi ---------- */
   const cursor = $('.cursor');
   if (finePointer && motion && cursor) {
     const xTo = gsap.quickTo(cursor, 'x', { duration: .45, ease: 'power3' });
@@ -338,7 +318,6 @@
     }, { passive: true });
   }
 
-  /* ---------- Mıknatıslı butonlar ---------- */
   if (finePointer && motion) {
     let mag = null;
     addEventListener('pointermove', e => {
@@ -349,36 +328,29 @@
       const b = t.getBoundingClientRect(), x = gsap.getProperty(t, 'x'), y = gsap.getProperty(t, 'y');
       gsap.to(t, { x: (e.clientX - b.left + x - b.width / 2) * .35, y: (e.clientY - b.top + y - b.height / 2) * .45, duration: .4, ease: 'power3.out' });
     }, { passive: true });
-    // fare pencereden çıkınca buton yerine döner
     const geri = () => { if (mag) { gsap.to(mag, { x: 0, y: 0, duration: .8, ease: 'elastic.out(1,.4)' }); mag = null; } };
     document.documentElement.addEventListener('pointerleave', geri);
     addEventListener('blur', geri);
   }
 
-  /* ---------- Arka plan müziği ----------
-     Tarayıcılar sesi kendiliğinden başlatmaya izin vermez: müzik butona basınca başlar.
-     Sayfalar arası geçişte <audio> değişmediği için çalmaya devam eder. */
   const sound = $('.sound'), audio = $('#muzik');
   if (sound && audio) {
     const vol = { v: 0 };
     const hatirla = (v, k = 'muzik') => { try { localStorage.setItem(k, v); } catch (e) {} };
     const wrap = sound.closest('.sound-wrap'), range = $('.vol-range'), out = $('.vol-out');
-    // ses seviyesi (0-100), son seçilen hatırlanır
     let seviye = 40;
     try { const k = parseInt(localStorage.getItem('muzik-ses'), 10); if (k >= 0 && k <= 100) seviye = k; } catch (e) {}
-    const HEDEF = () => (seviye / 100) ** 1.6; // kulağa daha doğal gelen eğri
+    const HEDEF = () => (seviye / 100) ** 1.6;
     const ciz = () => { if (range) { range.value = seviye; range.style.setProperty('--v', seviye + '%'); } if (out) out.textContent = seviye; };
     ciz();
     if (range) range.addEventListener('input', () => {
       seviye = +range.value; ciz(); hatirla(seviye, 'muzik-ses');
       if (sound.classList.contains('on')) { gsap.killTweensOf(vol); vol.v = audio.volume = HEDEF(); }
     });
-    // açınca kaydırıcı kısa süre görünür
     let gizle;
     const goster = () => { if (!wrap) return; wrap.classList.add('show'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); };
     if (wrap) wrap.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') clearTimeout(gizle); });
     const kapat = () => { if (!wrap) return; clearTimeout(gizle); wrap.classList.remove('show', 'drag'); };
-    // dışarı dokununca ses paneli kapanır
     document.addEventListener('pointerdown', e => { if (wrap && !wrap.contains(e.target)) kapat(); });
     if (range && wrap) {
       const birak = e => { if (e && e.pointerType !== 'mouse') range.blur(); wrap.classList.remove('drag'); clearTimeout(gizle); gizle = setTimeout(() => wrap.classList.remove('show'), 2600); removeEventListener('pointerup', birak); removeEventListener('pointercancel', birak); };
@@ -401,7 +373,6 @@
     };
     const stop = () => { show(false); hatirla('0'); fade(0, .6, () => audio.pause()); kapat(); if (finePointer) return; sound.blur(); };
     sound.addEventListener('click', () => (sound.classList.contains('on') ? stop() : play()));
-    // daha önce açık bıraktıysa ilk dokunuşta yeniden başlar
     let acik = false;
     try { acik = localStorage.getItem('muzik') === '1'; } catch (e) {}
     if (acik) {
@@ -413,11 +384,8 @@
     }
   }
 
-  /* ---------- İletişim formu ----------
-     Mesaj Formspree üzerinden e-posta olarak gelir (GitHub Pages PHP çalıştırmaz).
-     Formspree kimliği boşsa: PHP olan sunucuda iletisim.php, GitHub Pages'te WhatsApp. */
   const WA = '905343086677';
-  const FORMSPREE = 'mbgyaoyv'; // formspree.io/f/ sonrasındaki kimlik
+  const FORMSPREE = 'mbgyaoyv';
   document.addEventListener('submit', async e => {
     const f = e.target.closest('.contact-form');
     if (!f) return;
@@ -427,7 +395,7 @@
     const say = (text, cls = '') => { status.textContent = text; status.className = 'form-status ' + cls; };
     if (!ad || !iletisim || mesaj.length < 5) { say('Lütfen adını, iletişim bilgini ve mesajını yaz.', 'err'); return; }
     const wa = `https://wa.me/${WA}?text=${encodeURIComponent(`Merhaba Yusuf, ben ${ad}.\n\n${mesaj}\n\nİletişim: ${iletisim}`)}`;
-    if (d.get('website')) { f.reset(); say('Mesajın geldi, sana dönerim.', 'ok'); return; } // bot tuzağı
+    if (d.get('website')) { f.reset(); say('Mesajın geldi, sana dönerim.', 'ok'); return; }
     if (!FORMSPREE && /\.github\.io$/.test(location.hostname)) {
       window.open(wa, '_blank', 'noopener');
       say("Mesajın WhatsApp'ta hazır, göndermen yeterli.", 'ok');
@@ -442,7 +410,7 @@
         body = new FormData();
         body.append('Ad', ad); body.append('İletişim', iletisim); body.append('Mesaj', mesaj);
         body.append('_subject', 'Portfolyo: ' + ad + ' mesaj gönderdi');
-        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(iletisim)) body.append('email', iletisim); // yanıtla deyince ona gider
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(iletisim)) body.append('email', iletisim);
       }
       const r = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
       const j = await r.json().catch(() => ({}));
@@ -459,7 +427,6 @@
     }
   });
 
-  /* ---------- Telefon menüsü ---------- */
   const menuBtn = $('.menu-btn'), menu = $('#mobil-menu');
   if (menuBtn && menu) {
     const setMenu = open => {
@@ -477,7 +444,6 @@
     matchMedia('(min-width:641px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
   }
 
-  /* ---------- Sayfa ömrü ---------- */
   let page = null;
   function mount() {
     const root = $('main'), cleanup = [];
@@ -500,7 +466,6 @@
       const el = tones.find(t => { const b = t.getBoundingClientRect(); return b.top <= 32 && b.bottom > 32; });
       if (!el) return;
       nav.classList.toggle('on-dark', el.dataset.tone === 'light');
-      // aşağı inerken menü gizlenir, yukarı çıkınca zeminli gelir
       const y = scrollY, top = y < 10;
       nav.style.backgroundColor = top ? 'transparent' : getComputedStyle(el).backgroundColor;
       if (top) nav.classList.remove('away');
@@ -515,7 +480,7 @@
     const onResize = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (innerWidth === w && Math.abs(innerHeight - h) < 140) return;   // mobil adres çubuğu
+        if (innerWidth === w && Math.abs(innerHeight - h) < 140) return;
         w = innerWidth; h = innerHeight;
         fits(); name && name.measure(); portrait && portrait.measure();
         ScrollTrigger.refresh();
@@ -531,11 +496,9 @@
     if (el) scrollTo(el, instant);
   }
 
-  /* ---------- Sayfa yenilenmeden geçiş ---------- */
   const key = u => u.pathname.replace(/index\.html$/, '');
   let current = key(location), busy = false;
 
-  // yeni sayfanın stil dosyası farklı sürümdeyse önce onu yükle (eski önbellekte stilsiz içerik kalmasın)
   function syncStyles(doc) {
     const cur = $('link[rel="stylesheet"]'), nxt = $('link[rel="stylesheet"]', doc);
     if (!cur || !nxt) return Promise.resolve();
@@ -591,7 +554,6 @@
     }
   }
 
-  // proje önizlemesi, proje sayfasındaki çerçevenin yerine büyüyerek oturur
   async function expand(frame, load, url, push) {
     const from = frame.getBoundingClientRect(), doc = await load;
     const ghost = frame.cloneNode(true);
@@ -645,7 +607,6 @@
   });
   addEventListener('popstate', () => { if (key(location) !== current) visit(location.href, { push: false }); else goHash(location.hash); });
 
-  // yazı tipleri gelmeden ölçüm yapılmaz
   const fonts = Promise.all([document.fonts.load('900 40px Anybody', 'Yusuf'), document.fonts.load('900 40px Anybody', 'ğş')]);
   Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).finally(() => { mount(); goHash(location.hash, true); });
 })();
