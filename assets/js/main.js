@@ -227,8 +227,28 @@
     // yetenekler: soldan kayarak girer
     $$('.stretch', root).forEach(u => gsap.from(u.children, { xPercent: -35, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 80%' } }));
 
+    // fiyatlar: satırlar sırayla yükselir, rakamlar sıfırdan sayar
+    $$('.price-list', root).forEach(u => {
+      gsap.from(u.children, { y: 70, opacity: 0, clipPath: 'inset(100% 0 0 0)', duration: 1.2, ease: 'expo.out', stagger: .09, clearProps: 'clipPath', scrollTrigger: { trigger: u, start: 'top 82%' } });
+      const fmt = new Intl.NumberFormat('tr-TR');
+      $$('[data-price]', u).forEach((b, i) => {
+        const end = +b.dataset.price, o = { v: 0 };
+        b.textContent = fmt.format(0);
+        gsap.to(o, { v: end, duration: 1.6, ease: 'expo.out', delay: .25 + i * .09, snap: { v: 50 },
+          onUpdate: () => { b.textContent = fmt.format(o.v); },
+          onComplete: () => { b.textContent = fmt.format(end); },
+          scrollTrigger: { trigger: u, start: 'top 82%' } });
+      });
+    });
+    $$('.pricing-head p, .extras, .pricing-foot > *', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+
+    // blog: kartlar sırayla yükselir, yazı bölümleri belirerek gelir
+    $$('.blog-grid', root).forEach(u => gsap.from(u.children, { y: 90, rotation: (i) => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } }));
+    $$('.blog-intro, .post-hero .lead, .post-hero .eyebrow, .post-col > :not(h2)', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+    $$('.post-hero h1:not(.big)', root).forEach(h => gsap.from(h, { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .1 }));
+
     // hızlı kaydırınca büyük yazılar hafifçe eğilir
-    const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year', root);
+    const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year, .p-val b', root);
     if (lenis && !lite && skewers.length) {
       const sk = gsap.quickTo(skewers, 'skewY', { duration: .6, ease: 'power3' }), lim = gsap.utils.clamp(-7, 7);
       const tk = () => sk(lim(-lenis.velocity * .22));
@@ -515,6 +535,21 @@
   const key = u => u.pathname.replace(/index\.html$/, '');
   let current = key(location), busy = false;
 
+  // yeni sayfanın stil dosyası farklı sürümdeyse önce onu yükle (eski önbellekte stilsiz içerik kalmasın)
+  function syncStyles(doc) {
+    const cur = $('link[rel="stylesheet"]'), nxt = $('link[rel="stylesheet"]', doc);
+    if (!cur || !nxt) return Promise.resolve();
+    const href = new URL(nxt.getAttribute('href'), location.href).href;
+    if (cur.href === href) return Promise.resolve();
+    return new Promise(res => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href;
+      l.onload = () => { cur.remove(); res(); };
+      l.onerror = () => { l.remove(); res(); };
+      cur.after(l);
+    });
+  }
+
   function swap(doc, url, push) {
     page.destroy();
     if (push) history.pushState({}, '', url);
@@ -537,7 +572,7 @@
     if (busy) return;
     busy = true;
     try {
-      const load = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html'));
+      const load = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html')).then(doc => syncStyles(doc).then(() => doc));
       if (!motion) { swap(await load, url, push); return; }
       lenis.stop();
       if (frame) await expand(frame, load, url, push);
