@@ -20,7 +20,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/anybody-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/anybody-latin-ext-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=44">
+<link rel="stylesheet" href="assets/css/style.css?v=45">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script>
 </head>
 <body>
@@ -63,8 +63,8 @@
       <span class="bar">sinemlepratikyasam.com.tr</span>
       <span class="screen">
         <picture>
-          <source media="(max-width: 760px)" srcset="assets/img/m-list.webp">
-          <img class="shot" src="assets/img/d-list.webp" alt="Tüm ürünler sayfası: dört sütunlu ürün kartları, fiyatlar ve WhatsApp düğmeleri" width="1440" height="3000">
+          <source media="(max-width: 760px)" srcset="assets/img/case-m-list.webp" width="560" height="1600">
+          <img class="shot" src="assets/img/case-d-list.webp" fetchpriority="high" alt="Tüm ürünler sayfası: dört sütunlu ürün kartları, fiyatlar ve WhatsApp düğmeleri" width="1440" height="1900">
         </picture>
       </span>
     </div>
@@ -86,10 +86,10 @@
     <div class="reel-pin">
       <div class="reel-track" tabindex="0" role="group" aria-label="Ekran görüntüleri, yana kaydırılabilir">
         <h2>Dört sayfa</h2>
-        <figure><img src="assets/img/d-home.webp" alt="Ana sayfa" loading="lazy" width="1440" height="3600"></figure>
-        <figure><img src="assets/img/d-cat.webp" alt="Mutfak ve Saklama kategorisi" loading="lazy" width="1440" height="1000"></figure>
-        <figure><img src="assets/img/d-product.webp" alt="Ürün sayfası" loading="lazy" width="1440" height="1400"></figure>
-        <figure><img src="assets/img/d-contact.webp" alt="İletişim sayfası" loading="lazy" width="1440" height="1000"></figure>
+        <figure><img src="assets/img/reel-home.webp" srcset="assets/img/reel-home-800.webp 800w, assets/img/reel-home.webp 1440w" sizes="(max-width: 760px) 82vw, 900px" alt="Ana sayfa" loading="lazy" width="1440" height="900"></figure>
+        <figure><img src="assets/img/reel-cat.webp" srcset="assets/img/reel-cat-800.webp 800w, assets/img/reel-cat.webp 1440w" sizes="(max-width: 760px) 82vw, 900px" alt="Mutfak ve Saklama kategorisi" loading="lazy" width="1440" height="900"></figure>
+        <figure><img src="assets/img/reel-product.webp" srcset="assets/img/reel-product-800.webp 800w, assets/img/reel-product.webp 1440w" sizes="(max-width: 760px) 82vw, 900px" alt="Ürün sayfası" loading="lazy" width="1440" height="900"></figure>
+        <figure><img src="assets/img/reel-contact.webp" srcset="assets/img/reel-contact-800.webp 800w, assets/img/reel-contact.webp 1440w" sizes="(max-width: 760px) 82vw, 900px" alt="İletişim sayfası" loading="lazy" width="1440" height="900"></figure>
       </div>
     </div>
   </section>
@@ -107,9 +107,9 @@
   <section class="phones" data-tone="light">
     <h2>Telefonda</h2>
     <div class="phone-row">
-      <div class="phone"><img src="assets/img/m-home.webp" alt="Ana sayfanın telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
-      <div class="phone"><img src="assets/img/m-list.webp" alt="Ürün listesinin telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
-      <div class="phone"><img src="assets/img/m-product.webp" alt="Ürün sayfasının telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
+      <div class="phone"><img src="assets/img/m-home.webp" srcset="assets/img/m-home-360.webp 360w, assets/img/m-home.webp 560w" sizes="(max-width: 760px) 46vw, 350px" alt="Ana sayfanın telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
+      <div class="phone"><img src="assets/img/m-list.webp" srcset="assets/img/m-list-360.webp 360w, assets/img/m-list.webp 560w" sizes="(max-width: 760px) 46vw, 350px" alt="Ürün listesinin telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
+      <div class="phone"><img src="assets/img/m-product.webp" srcset="assets/img/m-product-360.webp 360w, assets/img/m-product.webp 560w" sizes="(max-width: 760px) 46vw, 350px" alt="Ürün sayfasının telefondaki görünümü" loading="lazy" width="560" height="3400"></div>
     </div>
   </section>
 
@@ -150,6 +150,6 @@
 <script src="assets/js/gsap.min.js" defer></script>
 <script src="assets/js/ScrollTrigger.min.js" defer></script>
 <script src="assets/js/lenis.min.js" defer></script>
-<script src="assets/js/main.js?v=35" defer></script>
+<script src="assets/js/main.js?v=36" defer></script>
 </body>
 </html>

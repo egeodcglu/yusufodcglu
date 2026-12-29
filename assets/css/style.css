@@ -157,6 +157,7 @@ h2{font-size:clamp(32px,4.6vw,76px);font-stretch:92%}
 .post-hero h1{font-family:var(--baslik);font-weight:900;font-size:clamp(40px,6vw,104px);line-height:.98;letter-spacing:-.02em;font-stretch:80%;max-width:13em;text-wrap:balance;margin-bottom:.45em}
 .post-hero .big{color:var(--pembe);text-shadow:0 0 60px rgba(251,51,164,.45);font-size:12vw;line-height:.95;margin-bottom:.3em;padding-right:.08em;white-space:nowrap;max-width:none}
 .post-hero .lead{margin-top:0}
+.post-hero .eyebrow{color:#fd6fbe}
 .back{text-decoration:none;transition:opacity .3s}.back:hover{opacity:.7}
 .post-body{background:var(--murekkep);color:var(--beyaz);padding:var(--bosluk) var(--kenar)}
 .post-col{max-width:840px;margin:0 auto}

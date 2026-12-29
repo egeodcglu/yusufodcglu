@@ -36,18 +36,40 @@
     else target.scrollIntoView();
   };
 
-  function fitWidth(el) {
-    const cs = getComputedStyle(el.parentElement);
-    const room = el.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    let lo = 50, hi = 150;
-    for (let i = 0; i < 9; i++) {
-      const mid = (lo + hi) / 2;
-      el.style.fontStretch = mid + '%';
-      el.offsetWidth > room ? hi = mid : lo = mid;
+  function fitAll(els) {
+    if (!els.length) return [];
+    const room = els.map(el => {
+      const p = el.parentElement, cs = getComputedStyle(p);
+      return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    });
+    const set = v => els.forEach((el, k) => { el.style.fontStretch = v[k] + '%'; });
+    const read = () => els.map(el => el.offsetWidth);
+    const lo = els.map(() => 50), hi = els.map(() => 150);
+    set(lo); const wlo = read();
+    set(hi); const whi = read();
+    for (let i = 0; i < 4; i++) {
+      const mid = lo.map((l, k) => {
+        if (whi[k] <= room[k] || wlo[k] > room[k] || hi[k] - l < .2) return null;
+        const t = (room[k] - wlo[k]) / (whi[k] - wlo[k] || 1);
+        return Math.min(hi[k] - .1, Math.max(l + .1, l + (hi[k] - l) * t));
+      });
+      if (mid.every(m => m === null)) break;
+      els.forEach((el, k) => { if (mid[k] !== null) el.style.fontStretch = mid[k] + '%'; });
+      const w = read();
+      mid.forEach((m, k) => {
+        if (m === null) return;
+        if (w[k] > room[k]) { hi[k] = m; whi[k] = w[k]; } else { lo[k] = m; wlo[k] = w[k]; }
+      });
     }
-    el.style.fontStretch = lo + '%';
-    return lo;
+    const res = lo.map((l, k) => whi[k] <= room[k] ? hi[k] : l);
+    set(res);
+    return res;
   }
+
+  const nextTask = () => new Promise(r => {
+    if (window.scheduler && typeof scheduler.yield === 'function') scheduler.yield().then(r);
+    else setTimeout(r, 0);
+  });
 
   function initName(root, cleanup) {
     const lines = $$('.name .line', root);
@@ -58,10 +80,9 @@
       l.innerHTML = [...l.textContent].map(c => `<span class="ch">${c}</span>`).join('');
       chars.push(...$$('.ch', l));
     });
-    let fits = [];
     const measure = () => {
       chars.forEach(c => { c.style.fontWeight = ''; c.style.width = ''; });
-      fits = lines.map(fitWidth);
+      fitAll(lines);
       const ws = chars.map(c => c.getBoundingClientRect().width);
       chars.forEach((c, i) => { c.style.width = ws[i] + 'px'; });
     };
@@ -171,50 +192,61 @@
     return { measure: () => img.complete && img.width && build() };
   }
 
-  function initScenes(root, cleanup) {
+  function initScenes(root, cleanup, add) {
     if (!motion) return;
+
+    $$('.post-hero h1:not(.big)', root).forEach(h => add(() => gsap.from(h, { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .1 })));
+
+    const hero = $('.hero', root);
+    if (hero) add(() => {
+      const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
+      gsap.to($('.name', hero), { yPercent: -40, ease: 'none', scrollTrigger: st });
+      gsap.to($('.hero-portrait', hero), { yPercent: 16, scale: 1.1, ease: 'none', scrollTrigger: { ...st } });
+    });
+
+    $$('.blog-intro, .post-hero .lead, .post-hero .eyebrow, .post-col > :not(h2)', root).forEach(el => add(() => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } })));
 
     const secs = $$('main > section', root);
     secs.forEach((s, i) => {
       if (i === 0 || s.classList.contains('reel') || secs[i - 1].classList.contains('reel')) return;
-      s.classList.add('curtain');
-      if (lite) gsap.fromTo(s, { '--r': 1 }, { '--r': 0, duration: .9, ease: 'power2.out', scrollTrigger: { trigger: s, start: 'top 55%' } });
-      else gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
-    });
-
-    const hero = $('.hero', root);
-    if (hero) {
-      const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
-      gsap.to($('.name', hero), { yPercent: -40, ease: 'none', scrollTrigger: st });
-      gsap.to($('.hero-portrait', hero), { yPercent: 16, scale: 1.1, ease: 'none', scrollTrigger: { ...st } });
-    }
-
-    $$('main h2, .work h3', root).forEach(h => {
-      if (h.children.length || h.classList.contains('big')) return;
-      const words = h.textContent.trim().split(/\s+/);
-      h.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<span class="mask-w"><span>${w}</span></span>`).join(' ')}</span>`;
-      gsap.from($$('.mask-w > span', h), { yPercent: 115, rotate: 7, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: h, start: 'top 88%' } });
-    });
-
-    $$('.info > div', root).forEach((d, i) => gsap.from(d, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', delay: i * .08, scrollTrigger: { trigger: d.parentElement, start: 'top 85%' } }));
-    $$('.ways', root).forEach(u => gsap.from(u.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
-    $$('.also, .contact > p, .bio, .eyebrow, .field, .form-foot', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
-
-    $$('.contact footer', root).forEach(f => gsap.from(f.children, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: f, start: 'top bottom' } }));
-
-    $$('.timeline', root).forEach(tl => {
-      gsap.fromTo(tl, { '--line': 0 }, { '--line': 1, ease: 'none', scrollTrigger: { trigger: tl, start: 'top 65%', end: 'bottom 65%', scrub: true } });
-      $$('li', tl).forEach(li => {
-        ScrollTrigger.create({ trigger: li, start: 'top 65%', toggleClass: 'on' });
-        gsap.from(li.children, { x: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: li, start: 'top 88%' } });
+      add(() => {
+        s.classList.add('curtain');
+        if (lite) gsap.fromTo(s, { '--r': 1 }, { '--r': 0, duration: .9, ease: 'power2.out', scrollTrigger: { trigger: s, start: 'top 55%' } });
+        else gsap.fromTo(s, { '--r': 1 }, { '--r': 0, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 20%', scrub: true } });
       });
     });
 
-    $$('.tech-list', root).forEach(u => gsap.from(u.children, { y: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } }));
+    $$('main h2:not(.sr), .work h3', root).forEach(h => {
+      if (h.children.length || h.classList.contains('big')) return;
+      add(() => {
+        const words = h.textContent.trim().split(/\s+/);
+        h.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<span class="mask-w"><span>${w}</span></span>`).join(' ')}</span>`;
+        gsap.from($$('.mask-w > span', h), { yPercent: 115, rotate: 7, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: h, start: 'top 88%' } });
+      });
+    });
 
-    $$('.stretch', root).forEach(u => gsap.from(u.children, { xPercent: -35, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 80%' } }));
+    $$('.info > div', root).forEach((d, i) => add(() => gsap.from(d, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', delay: i * .08, scrollTrigger: { trigger: d.parentElement, start: 'top 85%' } })));
+    $$('.ways', root).forEach(u => add(() => gsap.from(u.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } })));
+    $$('.also, .contact > p, .bio, .eyebrow, .field, .form-foot', root).forEach(el => {
+      if (el.closest('.post-hero')) return;
+      add(() => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+    });
 
-    $$('.price-list', root).forEach(u => {
+    $$('.contact footer', root).forEach(f => add(() => gsap.from(f.children, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: f, start: 'top bottom' } })));
+
+    $$('.timeline', root).forEach(tl => {
+      add(() => gsap.fromTo(tl, { '--line': 0 }, { '--line': 1, ease: 'none', scrollTrigger: { trigger: tl, start: 'top 65%', end: 'bottom 65%', scrub: true } }));
+      $$('li', tl).forEach(li => add(() => {
+        ScrollTrigger.create({ trigger: li, start: 'top 65%', toggleClass: 'on' });
+        gsap.from(li.children, { x: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: li, start: 'top 88%' } });
+      }));
+    });
+
+    $$('.tech-list', root).forEach(u => add(() => gsap.from(u.children, { y: 80, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } })));
+
+    $$('.stretch', root).forEach(u => add(() => gsap.from(u.children, { xPercent: -35, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 80%' } })));
+
+    $$('.price-list', root).forEach(u => add(() => {
       gsap.from(u.children, { y: 70, opacity: 0, clipPath: 'inset(100% 0 0 0)', duration: 1.2, ease: 'expo.out', stagger: .09, clearProps: 'clipPath', scrollTrigger: { trigger: u, start: 'top 82%' } });
       const fmt = new Intl.NumberFormat('tr-TR');
       $$('[data-price]', u).forEach((b, i) => {
@@ -225,85 +257,85 @@
           onComplete: () => { b.textContent = fmt.format(end); },
           scrollTrigger: { trigger: u, start: 'top 82%' } });
       });
-    });
-    $$('.pricing-head p, .extras, .pricing-foot > *', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+    }));
+    $$('.pricing-head p, .extras, .pricing-foot > *', root).forEach(el => add(() => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } })));
 
-    $$('.blog-grid', root).forEach(u => gsap.from(u.children, { y: 90, rotation: (i) => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } }));
-    $$('.blog-intro, .post-hero .lead, .post-hero .eyebrow, .post-col > :not(h2)', root).forEach(el => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
-    $$('.post-hero h1:not(.big)', root).forEach(h => gsap.from(h, { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .1 }));
+    $$('.blog-grid', root).forEach(u => add(() => gsap.from(u.children, { y: 90, rotation: (i) => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } })));
 
     const skewers = $$('.stretch b, .service-list h3, .work h3, .t-year, .p-val b', root);
-    if (lenis && !lite && skewers.length) {
+    if (lenis && !lite && skewers.length) add(() => {
       const sk = gsap.quickTo(skewers, 'skewY', { duration: .6, ease: 'power3' }), lim = gsap.utils.clamp(-7, 7);
       const tk = () => sk(lim(-lenis.velocity * .22));
       gsap.ticker.add(tk);
       cleanup.push(() => gsap.ticker.remove(tk));
-    }
+    });
 
-    $$('[data-words]', root).forEach(el => {
+    $$('[data-words]', root).forEach(el => add(() => {
       const words = el.textContent.trim().split(/\s+/);
       el.innerHTML = `<span class="sr">${words.join(' ')}</span><span aria-hidden="true">${words.map(w => `<i style="display:inline-block;font-style:normal">${w}</i>`).join(' ')}</span>`;
       gsap.fromTo($$('i', el), { opacity: .16 }, { opacity: 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 55%', scrub: true } });
-    });
+    }));
 
-    $$('.work', root).forEach(w => {
+    $$('.work', root).forEach(w => add(() => {
       const frame = $('.frame', w);
       if (lite) gsap.fromTo(frame, { scale: .86, yPercent: 10, transformOrigin: '50% 100%' }, { scale: 1, yPercent: 0, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
       else gsap.fromTo(frame, { scale: .78, rotationX: 24, yPercent: 14, borderRadius: 56, transformPerspective: 1400, transformOrigin: '50% 100%' },
         { scale: 1, rotationX: 0, yPercent: 0, borderRadius: 14, ease: 'none', scrollTrigger: { trigger: w, start: 'top bottom', end: 'top 25%', scrub: true } });
       gsap.from(w.querySelectorAll('.work-text > *'), { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .07, delay: .15, scrollTrigger: { trigger: w, start: 'top 70%' } });
       gsap.from($$('.tags li', w), { scale: 0, opacity: 0, duration: .7, ease: 'back.out(2.5)', stagger: .06, scrollTrigger: { trigger: w, start: 'top 55%' } });
-    });
-    $$('.work .shot, .frame-wide .shot', root).forEach(img => {
+    }));
+    $$('.work .shot, .frame-wide .shot', root).forEach(img => add(() => {
       const screen = img.closest('.screen');
       gsap.to(img, {
         y: () => -Math.min(img.offsetHeight - screen.clientHeight, screen.clientHeight * 1.2), ease: 'none',
         scrollTrigger: { trigger: screen, start: 'top 70%', end: 'bottom top', scrub: true, invalidateOnRefresh: true }
       });
-    });
+    }));
     const cards = $$('.service-list li', root);
-    cards.forEach((li, i) => {
+    cards.forEach((li, i) => add(() => {
       gsap.from(li, { yPercent: 25, rotation: i % 2 ? 2.5 : -2.5, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 95%' } });
       gsap.from(li.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .08, delay: .1, scrollTrigger: { trigger: li, start: 'top 85%' } });
       const next = cards[i + 1];
       if (next) gsap.to(li, { scale: .9, ...(lite ? {} : { '--dim': .35 }), ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } });
-    });
+    }));
 
     const rows = $$('.stretch li', root);
-    if (rows.length && !lite) ScrollTrigger.create({
+    if (rows.length && !lite) add(() => ScrollTrigger.create({
       trigger: rows[0].parentElement, start: 'top bottom', end: 'bottom top',
       onUpdate: () => rows.forEach(li => {
         const b = li.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - innerHeight * .52) / (innerHeight * .42);
         li.firstElementChild.style.fontStretch = 56 + 74 * Math.pow(clamp(1 - d), 1.4) * (innerWidth > 900 ? 1 : .55) + '%';
       })
-    });
-
-    $$('.bars li', root).forEach(li => gsap.fromTo(li, { '--p': 0 }, { '--p': 1, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 88%' } }));
-
-    $$('.phone img', root).forEach((img, i) => gsap.to(img, {
-      y: () => -(img.offsetHeight - img.parentElement.clientHeight) * [.55, .8, .62][i], ease: 'none',
-      scrollTrigger: { trigger: img.parentElement, start: 'top 80%', end: 'bottom top', scrub: .5, invalidateOnRefresh: true }
     }));
 
-    const mm = gsap.matchMedia();
-    mm.add('all', () => {
-      const reel = $('.reel', root);
-      if (!reel) return;
-      const track = $('.reel-track', reel), dist = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
-      const size = () => { reel.style.height = dist() + innerHeight + 'px'; };
-      size();
-      ScrollTrigger.addEventListener('refreshInit', size);
-      gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: reel, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
-      return () => { ScrollTrigger.removeEventListener('refreshInit', size); reel.style.height = ''; };
+    $$('.bars li', root).forEach(li => add(() => gsap.fromTo(li, { '--p': 0 }, { '--p': 1, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 88%' } })));
+
+    $$('.phone img', root).forEach((img, i) => add(() => gsap.to(img, {
+      y: () => -(img.offsetHeight - img.parentElement.clientHeight) * [.55, .8, .62][i], ease: 'none',
+      scrollTrigger: { trigger: img.parentElement, start: 'top 80%', end: 'bottom top', scrub: .5, invalidateOnRefresh: true }
+    })));
+
+    if ($('.reel', root)) add(() => {
+      const mm = gsap.matchMedia();
+      mm.add('all', () => {
+        const reel = $('.reel', root);
+        if (!reel) return;
+        const track = $('.reel-track', reel), dist = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
+        const size = () => { reel.style.height = dist() + innerHeight + 'px'; };
+        size();
+        ScrollTrigger.addEventListener('refreshInit', size);
+        gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: reel, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
+        return () => { ScrollTrigger.removeEventListener('refreshInit', size); reel.style.height = ''; };
+      });
     });
 
-    if (!lite) $$('.contact .big', root).forEach(el => {
+    if (!lite) $$('.contact .big', root).forEach(el => add(() => {
       const o = { t: 0 };
       gsap.to(o, {
         t: 1, ease: 'none', onUpdate: () => { el.style.fontStretch = 50 + ((el._fit || 100) - 50) * o.t + '%'; },
         scrollTrigger: { trigger: el, start: 'top 100%', end: 'clamp(top 30%)', scrub: .3 }
       });
-    });
+    }));
   }
 
   const cursor = $('.cursor');
@@ -445,21 +477,25 @@
   }
 
   let page = null;
-  function mount() {
-    const root = $('main'), cleanup = [];
-    let name, portrait;
-    const fits = () => $$('[data-fit]', root).forEach(el => {
-      if (getComputedStyle(el).whiteSpace !== 'nowrap') { el.style.fontStretch = ''; return; }
-      const before = el.style.fontStretch;
-      el._fit = fitWidth(el);
-      if (motion && !lite && el.closest('.contact')) el.style.fontStretch = before || '50%';
-    });
-    const ctx = gsap.context(() => {
-      fits();
-      name = initName(root, cleanup);
-      portrait = initPortrait(root, cleanup);
-      initScenes(root, cleanup);
-    });
+  async function mount() {
+    const root = $('main'), cleanup = [], queue = [];
+    let name, portrait, alive = true;
+    const fits = () => {
+      const els = $$('[data-fit]', root).filter(el => {
+        if (getComputedStyle(el).whiteSpace === 'nowrap') return true;
+        el.style.fontStretch = '';
+        return false;
+      });
+      const before = els.map(el => el.style.fontStretch);
+      fitAll(els).forEach((v, k) => {
+        const el = els[k];
+        el._fit = v;
+        if (motion && !lite && el.closest('.contact')) el.style.fontStretch = before[k] || '50%';
+      });
+    };
+    const ctx = gsap.context(() => {});
+    queue.push(fits, () => { name = initName(root, cleanup); }, () => { portrait = initPortrait(root, cleanup); });
+    initScenes(root, cleanup, fn => queue.push(fn));
     const tones = $$('[data-tone]', root);
     let lastY = scrollY;
     const tone = () => {
@@ -487,8 +523,17 @@
       }, 160);
     };
     addEventListener('resize', onResize);
-    page = { destroy() { removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); cleanup.forEach(f => f()); ctx.revert(); } };
-    ScrollTrigger.refresh();
+    page = { destroy() { alive = false; removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); cleanup.forEach(f => f()); ctx.revert(); } };
+    let start = performance.now();
+    for (const fn of queue) {
+      if (performance.now() - start > 8) {
+        await nextTask();
+        if (!alive) return;
+        start = performance.now();
+      }
+      ctx.add(fn);
+    }
+    if (document.readyState === 'complete') ScrollTrigger.refresh();
   }
 
   function goHash(hash, instant) {
@@ -513,7 +558,7 @@
     });
   }
 
-  function swap(doc, url, push) {
+  async function swap(doc, url, push) {
     page.destroy();
     if (push) history.pushState({}, '', url);
     current = key(new URL(url, location.href));
@@ -525,7 +570,7 @@
     cursor && cursor.classList.remove('on');
     if (lenis) lenis.resize();
     scrollTo(0, true); window.scrollTo(0, 0);
-    mount();
+    await mount();
     if (lenis) lenis.resize();
     goHash(new URL(url, location.href).hash, true);
     next.focus({ preventScroll: true });
@@ -536,13 +581,13 @@
     busy = true;
     try {
       const load = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html')).then(doc => syncStyles(doc).then(() => doc));
-      if (!motion) { swap(await load, url, push); return; }
+      if (!motion) { await swap(await load, url, push); return; }
       lenis.stop();
       if (frame) await expand(frame, load, url, push);
       else {
         const sheet = $('.sheet');
         await gsap.fromTo(sheet, { yPercent: 101 }, { yPercent: 0, duration: .65, ease: 'expo.inOut' });
-        swap(await load, url, push);
+        await swap(await load, url, push);
         await gsap.to(sheet, { yPercent: -101, duration: .75, ease: 'expo.inOut', delay: .05 });
         gsap.set(sheet, { yPercent: 101 });
       }
@@ -569,7 +614,7 @@
     document.body.append(bg);
     gsap.to('.work-text', { y: -40, opacity: 0, duration: .35, ease: 'power2.in' });
     await gsap.to(bg, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: .7, ease: 'expo.inOut' });
-    swap(doc, url, push);
+    await swap(doc, url, push);
     bg.remove();
     const target = $('.case-hero .frame'), to = target.getBoundingClientRect();
     target.style.visibility = 'hidden';
@@ -578,7 +623,11 @@
     gsap.from(title, { opacity: 0, y: 60, duration: .8, ease: 'expo.out', clearProps: 'opacity,transform' });
     gsap.from($$('.case-intro > *'), { opacity: 0, y: 40, duration: .8, delay: .15, stagger: .08, ease: 'expo.out', clearProps: 'opacity,transform' });
     gsap.to($('.shot', ghost), { y: 0, duration: .9, ease: 'expo.inOut' });
-    await gsap.to(ghost, { left: to.left, top: to.top, width: to.width, height: to.height, duration: .9, ease: 'expo.inOut' });
+    const shot = $('.shot', target);
+    await Promise.all([
+      gsap.to(ghost, { left: to.left, top: to.top, width: to.width, height: to.height, duration: .9, ease: 'expo.inOut' }),
+      shot && shot.decode ? Promise.race([shot.decode().catch(() => {}), new Promise(r => setTimeout(r, 1500))]) : null
+    ]);
     target.style.visibility = '';
     ghost.remove();
   }
@@ -608,5 +657,5 @@
   addEventListener('popstate', () => { if (key(location) !== current) visit(location.href, { push: false }); else goHash(location.hash); });
 
   const fonts = Promise.all([document.fonts.load('900 40px Anybody', 'Yusuf'), document.fonts.load('900 40px Anybody', 'ğş')]);
-  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).finally(() => { mount(); goHash(location.hash, true); });
+  Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).finally(() => nextTask().then(mount).then(() => goHash(location.hash, true)));
 })();
