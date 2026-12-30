@@ -263,7 +263,7 @@
     $$('.kv-progress', root).forEach(bar => add(() => gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } })));
 
     $$('.kv-hero .big', root).forEach(el => add(() => {
-      const fit = el._fit || 100, o = { t: 0 };
+      const fit = el._fit || parseFloat(getComputedStyle(el).fontStretch) || 100, o = { t: 0 };
       gsap.to(o, { t: 1, duration: 1.4, ease: 'expo.out', delay: .1, onUpdate: () => { el.style.fontStretch = 50 + (fit - 50) * o.t + '%'; } });
       gsap.from(el, { y: 80, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .05 });
     }));
