@@ -227,7 +227,7 @@
 
     $$('.info > div', root).forEach((d, i) => add(() => gsap.from(d, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', delay: i * .08, scrollTrigger: { trigger: d.parentElement, start: 'top 85%' } })));
     $$('.ways', root).forEach(u => add(() => gsap.from(u.children, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: u, start: 'top 85%' } })));
-    $$('.also, .contact > p, .bio, .eyebrow, .field, .form-foot', root).forEach(el => {
+    $$('.also, .contact > p, .bio, .eyebrow, .field, .consent, .form-foot', root).forEach(el => {
       if (el.closest('.post-hero')) return;
       add(() => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
     });
@@ -259,6 +259,39 @@
       });
     }));
     $$('.pricing-head p, .extras, .pricing-foot > *', root).forEach(el => add(() => gsap.from(el, { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } })));
+
+    $$('.kv-progress', root).forEach(bar => add(() => gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } })));
+
+    $$('.kv-hero .big', root).forEach(el => add(() => {
+      const fit = el._fit || 100, o = { t: 0 };
+      gsap.to(o, { t: 1, duration: 1.4, ease: 'expo.out', delay: .1, onUpdate: () => { el.style.fontStretch = 50 + (fit - 50) * o.t + '%'; } });
+      gsap.from(el, { y: 80, opacity: 0, duration: 1.2, ease: 'expo.out', delay: .05 });
+    }));
+    $$('.kv-chips', root).forEach(u => add(() => gsap.from(u.children, { scale: .4, opacity: 0, duration: .8, ease: 'back.out(2.2)', stagger: .07, delay: .6 })));
+
+    $$('.kv-toc', root).forEach(toc => add(() => {
+      const list = $('ol', toc), body = $('.kv-content', root);
+      gsap.fromTo(list, { '--p': 0 }, { '--p': 1, ease: 'none', scrollTrigger: { trigger: body, start: 'top 45%', end: 'bottom 55%', scrub: true } });
+      gsap.from(list.children, { x: -30, opacity: 0, duration: .9, ease: 'expo.out', stagger: .05, scrollTrigger: { trigger: toc, start: 'top 85%' } });
+      $$('a', toc).forEach(a => {
+        const sec = $(a.getAttribute('href'), root);
+        if (sec) ScrollTrigger.create({ trigger: sec, start: 'top 45%', end: 'bottom 45%', onToggle: s => a.classList.toggle('on', s.isActive) });
+      });
+    }));
+
+    $$('.kv-sec', root).forEach(sec => add(() => {
+      const no = $('.kv-no', sec);
+      if (no) gsap.from(no, { yPercent: 60, opacity: 0, rotate: -4, transformOrigin: '0 100%', duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: sec, start: 'top 85%' } });
+      gsap.from($$(':scope > p, :scope > .post-table-wrap, :scope > .post-price', sec), { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: sec, start: 'top 75%' } });
+    }));
+    $$('.kv-cards', root).forEach(u => add(() => gsap.from(u.children, { y: 80, rotation: i => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } })));
+    $$('.kv-flow', root).forEach(u => add(() => {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: u, start: 'top 80%' } });
+      tl.fromTo(u, { '--f': 0 }, { '--f': 1, duration: 1.4, ease: 'power2.inOut' }, 0)
+        .from($$('b', u), { scale: 0, duration: .7, ease: 'back.out(2.4)', stagger: .3 }, 0)
+        .from($$('span', u), { y: 14, opacity: 0, duration: .6, ease: 'expo.out', stagger: .3 }, .2);
+    }));
+    $$('.kv-rights', root).forEach(u => add(() => gsap.from(u.children, { y: 50, opacity: 0, clipPath: 'inset(100% 0 0 0)', duration: 1.1, ease: 'expo.out', stagger: .06, clearProps: 'clipPath', scrollTrigger: { trigger: u, start: 'top 85%' } })));
 
     $$('.blog-grid', root).forEach(u => add(() => gsap.from(u.children, { y: 90, rotation: (i) => i % 2 ? 1.5 : -1.5, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: u, start: 'top 85%' } })));
 
@@ -441,6 +474,7 @@
         url = 'https://formspree.io/f/' + FORMSPREE;
         body = new FormData();
         body.append('Ad', ad); body.append('İletişim', iletisim); body.append('Mesaj', mesaj);
+        if (d.get('onay')) body.append('KVKK açık rıza', 'Verildi: ' + new Date().toISOString());
         body.append('_subject', 'Portfolyo: ' + ad + ' mesaj gönderdi');
         if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(iletisim)) body.append('email', iletisim);
       }
